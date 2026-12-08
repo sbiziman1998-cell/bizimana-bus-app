@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bizimana Bus App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, practical, street-level; a commuter's tool, not a brochure.
+   IDEA: a Durban bus-stop sign crossed with a route map printed inside the bus.
+   PICTURE: the live route strip itself, stops on a line with buses where riders last saw them.
+   COLOUR and TYPE: Indian Ocean teal dominant, aqua support, coral accent; Archivo signage + Inter.
+   LAYOUT: one calm column; big "next bus" sign, then the route strip, then report button. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#04262b);--ink:light-dark(#06333a,#e6f6f5);--soft:light-dark(#4b6b70,#9cc3c4);
+  --sea:light-dark(#0b6e78,#0f8a95);--aqua:light-dark(#bfe9e6,#0d4a51);--line:light-dark(#d7ebea,#14454b);
+  --coral:#ff5a3c;--card:light-dark(#f2faf9,#073239)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.sign b{font-family:Archivo,Inter,sans-serif}
+header{background:var(--sea);color:#fff;padding:18px max(5vw,16px) 22px}
+header .in{max-width:640px;margin:auto;display:flex;align-items:center;gap:12px}
+header .in{justify-content:space-between}header .ttl{flex:1}
+.lang{flex:none;align-self:flex-start}.lang select{min-height:40px;width:auto;max-width:42vw;padding:6px 10px;font-size:14px;border-radius:10px;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff}
+.lang select option{color:#06333a;background:#fff}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.map .key>span{white-space:nowrap}
+header h1 .city{font-weight:500;opacity:.85}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+header p{margin:2px 0 0;font-size:14px;opacity:.85}
+.logo{width:46px;height:46px;flex:none}
+main{max-width:640px;margin:auto;padding:16px max(4vw,16px) 48px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 15px Inter,sans-serif;min-height:44px;cursor:pointer}
+#routes .chip{font-size:13.5px;font-weight:500;padding:6px 12px;min-height:36px;border-width:1.5px}
+#areas .chip{border-color:var(--sea);color:var(--sea)}#areas .chip[aria-pressed=true]{background:var(--sea);color:#fff}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.row>*{flex:1 1 200px}
+.row>.half{flex:1 1 calc(50% - 5px);min-width:0}
+.row>.half select{width:100%;text-overflow:ellipsis}
+label{font-size:13px;color:var(--soft);display:block;margin-bottom:4px}
+select,input,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.sign{margin-top:16px;background:var(--ink);color:var(--bg);border-radius:18px;padding:20px 22px;position:relative;overflow:hidden}
+.sign small{font-size:14px;opacity:.8;display:block;padding-right:84px}
+.sign b{display:block;font-size:clamp(40px,11vw,60px);line-height:1.05;font-weight:800;margin:4px 0}
+.sign{cursor:pointer;font-variant-numeric:tabular-nums}
+.sign.searching{background:linear-gradient(110deg,var(--ink) 30%,#0d5560 50%,var(--ink) 70%) 0 0/300% 100%;animation:sweep 1.4s linear infinite}
+@keyframes sweep{from{background-position:100% 0}to{background-position:0 0}}
+.seek{position:relative;height:56px;margin:10px 0 6px;overflow:hidden}
+.seek .road{position:absolute;left:0;right:0;bottom:6px;height:4px;display:flex;justify-content:space-between}
+.seek .road i{width:14%;height:4px;border-radius:2px;background:rgba(255,255,255,.35);animation:blink 1s ease-in-out infinite}
+.seek .road i:nth-child(2){animation-delay:.15s}.seek .road i:nth-child(3){animation-delay:.3s}.seek .road i:nth-child(4){animation-delay:.45s}.seek .road i:nth-child(5){animation-delay:.6s}
+@keyframes blink{50%{background:#ff5a3c}}
+.seek .sbus{position:absolute;bottom:12px;left:-60px;width:52px;height:40px;animation:drive 2.3s cubic-bezier(.45,.05,.3,1) forwards}
+@keyframes drive{0%{left:-60px}100%{left:calc(100% + 8px)}}
+.sign.searching #eta{display:none}
+.sign.reveal #eta{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.sign.reveal .note{animation:fadeup .6s ease-out}
+@keyframes fadeup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.btn.sending,.here.sending{position:relative;pointer-events:none;opacity:.9}
+.btn.sending::after,.here.sending::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sign.searching,.seek .sbus,.seek .road i,.sign.reveal #eta,.sign.reveal .note,.btn.sending::after,.here.sending::after{animation:none}}
+.sign b em{font-style:normal;color:var(--coral)}
+.sign.calm b{font-size:clamp(28px,8vw,36px);line-height:1.15;font-weight:800;margin:6px 0 8px}
+.sign.calm b .soft{display:block;font-size:.6em;font-weight:500;opacity:.8}
+.sign.calm .note{font-size:16px;line-height:1.5;opacity:.95;white-space:pre-line}
+.sign .note{font-size:14px;opacity:.85}
+.stimes{margin-top:14px;border-top:1px solid rgba(255,255,255,.18);padding-top:10px;cursor:default}
+.stimes summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding:4px 0}
+.stimes summary::-webkit-details-marker{display:none}
+.stimes summary::before{content:'';width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.stimes[open] summary::before{transform:rotate(-135deg) translateX(-2px)}
+.stimes .tl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.stimes .tl span{background:rgba(255,255,255,.12);border-radius:8px;padding:4px 9px;font-size:15px;font-variant-numeric:tabular-nums;text-align:center;line-height:1.2}
+.stimes .tl span small{display:block;font-size:10.5px;opacity:.7;font-weight:600}
+.sign .code{position:absolute;right:16px;top:16px;background:var(--coral);color:#fff;font:800 18px Archivo,sans-serif;border-radius:8px;padding:4px 10px}
+.btn{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;background:var(--coral);color:#fff;font:700 18px Archivo,sans-serif;padding:16px;min-height:56px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.ghost{background:transparent;color:var(--sea);border:2px solid var(--sea);font-size:15px;padding:10px;min-height:44px}
+h2{font-size:20px;margin:28px 0 8px}
+.strip{list-style:none;margin:0;padding:0;position:relative}
+.strip::before{content:"";position:absolute;left:21px;top:22px;bottom:22px;width:6px;border-radius:3px;background:var(--aqua)}
+.stop{display:flex;align-items:center;gap:12px;padding:6px 0;position:relative}
+.dot{width:48px;height:44px;flex:none;display:grid;place-items:center;position:relative}
+.dot i{width:18px;height:18px;border-radius:50%;background:var(--bg);border:4px solid var(--sea)}
+.stop.mine .dot i{width:26px;height:26px;background:var(--coral);border-color:var(--coral)}
+.stop .nm{flex:1;font-weight:500}
+.stop.mine .nm{font-weight:700}
+.stop .pend{display:block;font-size:13px;color:var(--soft);font-style:italic}
+.stop .seen{display:block;font-size:13px;color:var(--coral);font-weight:600}
+.bus{position:absolute;left:4px;top:4px;width:40px;height:36px;animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.bus{animation:none}}
+.here{flex:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 13px Inter,sans-serif;padding:8px 10px;min-height:40px;cursor:pointer}
+.here:hover{border-color:var(--sea)}
+.stop{flex-wrap:wrap}
+.times{flex-basis:100%;margin:0 0 6px 60px}
+.times summary{min-height:36px;font-size:14px;color:var(--sea);font-weight:600}
+.times ul{list-style:none;margin:4px 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.times li{font:600 15px Inter,sans-serif;text-align:center;padding:6px 0;border-radius:8px;background:var(--card);white-space:nowrap}
+.times li.past{opacity:.4;font-weight:400}
+.times li.next{background:var(--coral);color:#fff}
+.more{margin-top:10px;background:var(--card);border-radius:14px}
+.more summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:700;font-size:15px}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.more[open] summary::after{transform:rotate(-135deg) translateX(-2px)}
+.morebody{padding:0 14px 12px;font-size:14px;line-height:1.45}
+.morebody p{margin:0 0 8px}
+.alts{padding:0 12px 4px}
+.alts h3{margin:0 0 6px;font-size:15px}
+.alt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(0,0,0,.08);padding:10px 2px;font:inherit;color:inherit;cursor:pointer}
+.alt:first-of-type{border-top:0}
+.alt .rc{flex:none;min-width:40px;text-align:center;font-weight:800;font-size:13px;color:#fff;background:#0b5c63;border-radius:8px;padding:4px 6px}
+.alt .at{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.alt .at b{display:block;font-size:14.5px}
+.alt .at span{display:block;opacity:.75}
+.alt .aw{flex:none;text-align:right;font-weight:800;font-size:15px}
+.alt .aw small{display:block;font-weight:500;font-size:12px;opacity:.7}
+.trip{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--card);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.trip .take{flex-basis:100%;display:flex;align-items:center;gap:8px;font:700 16px Archivo,Inter,sans-serif;margin-bottom:4px}
+.num{display:inline-block;background:var(--coral);color:#fff;font:800 17px Archivo,sans-serif;border-radius:8px;padding:3px 9px;line-height:1.2;white-space:nowrap}
+.chip .num{margin-right:8px}.trip .num{color:#fff;font-size:17px}.chip[aria-pressed=true] .num{background:var(--coral)}
+.trip b{font:700 18px Archivo,Inter,sans-serif}.trip span{color:var(--soft);font-size:15px}
+.map{margin:20px 0 0;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:var(--land)}
+.map summary{min-height:40px;padding:0 12px;font-size:14px;color:var(--sea);background:var(--bg)}
+.map svg{display:block;width:100%;height:clamp(170px,46vw,230px)}
+:root{--land:light-dark(#efece4,#123238);--water:light-dark(#aed8e6,#0b4a5c);--road:light-dark(#ffffff,#2b5a60);--roadedge:light-dark(#d4cdbd,#0a2328)}
+.mwrap{position:relative}
+.map .hit{cursor:pointer}
+.mpop{position:relative;margin:8px;background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:12px 14px 12px;border:1px solid var(--line);animation:fadeup .2s ease-out}
+.mpop .x{position:absolute;right:6px;top:4px;border:0;background:none;color:var(--soft);font-size:20px;line-height:1;min-width:36px;min-height:36px;cursor:pointer}
+.mpop b{display:block;font:700 15px/1.25 Archivo,Inter,sans-serif;padding-right:28px}
+.mpop .rt{font-size:12.5px;color:var(--soft);margin:2px 0 8px}
+.mpop .lbl{font-size:12px;color:var(--soft);margin-bottom:4px}
+.mpop .tt{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.mpop .tt span{background:var(--card);border-radius:7px;padding:3px 8px;font-weight:600;font-size:14px;white-space:nowrap}
+.mpop .tt span.next{background:var(--coral);color:#fff}
+.mpop .tt em{font-style:normal;font-size:13px;color:var(--soft)}
+.mpop button.set{width:100%;border:0;border-radius:10px;background:var(--sea);color:#fff;font:600 14px Inter,sans-serif;min-height:40px;cursor:pointer}
+.map .cap{font-size:13px;color:var(--soft);padding:6px 12px;display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;background:var(--bg)}
+.map .key{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.map .key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.map .k1{background:var(--sea)}.map .k2{background:var(--coral)}.map .k3{background:var(--ink);border-radius:3px!important}
+.btn.loc{margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.loc::before{content:'';width:12px;height:12px;border-radius:50%;background:#1a73e8;box-shadow:0 0 0 4px rgba(26,115,232,.25)}
+.locmsg{margin:-4px 0 12px;font-size:14px;color:var(--ink);background:var(--card);border-radius:12px;padding:10px 12px}
+.near{background:var(--card);border-radius:14px;padding:12px 12px 6px;margin:0 0 14px}
+.near h3{margin:0 0 8px;font-size:15px}
+.ngh{margin:10px 0 0;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.7}
+.nb{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(0,0,0,.08);padding:10px 2px;font:inherit;color:inherit;cursor:pointer}
+.nb:first-of-type{border-top:0}
+.nb .rc{flex:none;min-width:40px;text-align:center;font-weight:800;font-size:13px;color:#fff;background:#0b5c63;border-radius:8px;padding:4px 6px}
+.nb[aria-pressed=true]{background:rgba(26,115,232,.08);border-radius:10px}
+.nb .nt{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.nb .nt b{display:block;font-size:14.5px}
+.nb .nt span{display:block;opacity:.75}
+.nb .nw{flex:none;text-align:right;font-weight:800;font-size:15px}
+.nb .nw small{display:block;font-weight:500;font-size:12px;opacity:.7}
+.status{font-size:14px;color:var(--soft);margin-top:10px;min-height:1.5em}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;display:none;max-width:90vw}
+details{margin-top:32px;border-top:2px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.admin form{display:grid;gap:10px;margin-top:8px}
+.admin .list{margin:8px 0;padding:0;list-style:none}
+.admin .list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.fine{font-size:13px;color:var(--soft)}
+.empty{padding:20px;border:2px dashed var(--line);border-radius:14px;margin-top:16px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="30" rx="8" fill="#fff"/><rect x="9" y="13" width="13" height="10" rx="2" fill="#0b6e78"/><rect x="26" y="13" width="13" height="10" rx="2" fill="#0b6e78"/><rect x="9" y="28" width="30" height="3" rx="1.5" fill="#ff5a3c"/><circle cx="14" cy="40" r="4" fill="#06333a"/><circle cx="34" cy="40" r="4" fill="#06333a"/></svg>
+  <div class="ttl"><h1>Bizimana <span class="city">Bus App</span></h1><p data-t="tagline">Public transport information for Durban</p></div>
+  <label class="lang"><span class="sr" data-t="langLabel">Language</span><select id="lang" aria-label="Language"></select></label>
+</div></header>
+
+<main>
+  <button class="btn ghost loc" id="locBtn" data-t="findMe">Use my location</button>
+  <p class="locmsg" id="locMsg" hidden></p>
+  <div class="near" id="near" hidden></div>
+  <div class="chips" id="areas" role="group" aria-label="Choose an area"></div>
+  <div class="chips" id="routes" role="group" aria-label="Choose a route" style="margin-top:8px"></div>
+  <div class="trip" id="trip" hidden><b id="tripDist"></b><span id="tripTime"></span></div>
+  <p class="fine" id="routeNote" style="margin:8px 0 0"></p>
+  <div class="row">
+    <div class="half"><label for="mystop" data-t="myStop">My location</label><select id="mystop"></select></div>
+    <div class="half"><label for="dest" data-t="goingTo">Where am I going?</label><select id="dest"></select></div>
+    <div class="half"><label for="dir" data-t="direction">Direction</label><select id="dir"></select></div>
+    <div class="half" id="dayBox"><label for="day" data-t="timetable">Timetable</label><select id="day"><option value="weekday" data-t="weekday">Weekday</option><option value="saturday" data-t="saturday">Saturday</option><option value="sunday" data-t="sunday">Sunday</option></select></div>
+  </div>
+
+  <section class="sign" id="sign" aria-live="polite">
+    <span class="code" id="code">–</span>
+    <small id="signTop">Next bus at your stop</small>
+    <div class="seek" id="seek" hidden aria-hidden="true"><div class="road"><i></i><i></i><i></i><i></i><i></i></div><svg class="sbus" viewBox="0 0 40 30"><rect x="2" y="2" width="36" height="20" rx="6" fill="#ff5a3c"/><rect x="6" y="6" width="11" height="7" rx="2" fill="#fff"/><rect x="21" y="6" width="11" height="7" rx="2" fill="#fff"/><circle cx="11" cy="24" r="4" fill="#fff"/><circle cx="29" cy="24" r="4" fill="#fff"/></svg></div>
+    <b id="eta">…</b>
+    <span class="note" id="signNote" data-t="loading">Loading routes…</span>
+    <details class="stimes" id="signTimes" hidden><summary></summary><div class="tl"></div></details>
+  </section>
+  <details class="more" id="routeMore" hidden><summary data-t="routeDetails">Route details</summary><div class="morebody"><p id="viaLine"></p><p id="noteFull" class="fine"></p></div></details>
+  <details class="more" id="altsBox" hidden><summary id="altsSum"></summary><div class="alts" id="alts"></div></details>
+
+  <details class="map" id="mapBox" open hidden><summary data-t="routeMap">Route map</summary><div class="mwrap"><svg id="map" role="img" aria-label="Map of the selected route"></svg><div class="mpop" id="mpop" hidden role="dialog"></div></div><div class="cap"><span data-t="mapNote">Stop positions are approximate.</span> <span class="key"><span><i class="k1"></i><span data-t="keyRoute">route</span></span> <span><i class="k2"></i><span data-t="keyStop">your stop</span></span> <span><i class="k3"></i><span data-t="keyBus">bus seen</span></span></span></div></details>
+  <button class="btn" id="sawBtn" style="margin-top:14px" data-t="sawBtn">The bus is at my stop now</button>
+  <p class="status" id="status"></p>
+
+  <h2 data-t="stripTitle">Route and recent sightings</h2>
+  <p class="fine" data-t="stripHelp">Tap “Bus here” when you see the bus at a stop. Every tap helps the next person waiting.</p>
+  <ol class="strip" id="strip"></ol>
+  <div class="empty" id="empty" hidden data-t="empty">No routes yet.</div>
+
+  <details class="admin" id="admin" hidden>
+    <summary>Manage routes (owner only)</summary>
+    <ul class="list" id="adminList"></ul>
+    <form id="routeForm">
+      <input type="hidden" id="fId">
+      <div><label for="fCode">Route number or short code</label><input id="fCode" maxlength="8" required placeholder="e.g. 47"></div>
+      <div><label for="fArea">Area</label><input id="fArea" maxlength="30" required placeholder="e.g. Umlazi"></div>
+      <div><label for="fName">Route name</label><input id="fName" maxlength="60" required placeholder="e.g. Durban Station to Umbilo"></div>
+      <div><label for="fStops">Stops in order, one per line</label><textarea id="fStops" rows="7" required></textarea></div>
+      <div><label for="fMins">Typical minutes between stops</label><input id="fMins" type="number" min="1" max="30" value="3" required></div>
+      <div class="row" style="margin-top:0"><div><label for="fFirst">First bus leaves</label><input id="fFirst" type="time" value="05:30"></div><div><label for="fLast">Last bus leaves</label><input id="fLast" type="time" value="21:00"></div><div><label for="fEvery">Runs every (minutes)</label><input id="fEvery" type="number" min="5" max="240" value="30"></div></div>
+      <p class="fine" style="margin:0">Times are from the first stop in each direction. Leave first and last empty if you don't know the timetable. Routes loaded with exact timetables keep them as long as the stops stay the same.</p>
+      <button class="btn" type="submit">Save route</button>
+      <button class="btn ghost" type="button" id="fClear">Clear form</button>
+    </form>
+  </details>
+  <p class="fine" style="margin-top:28px"><span data-t="footer">Live times are estimates from rider reports.</span> <span data-t="transNote"></span></p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* Standalone mode: routes are built in, and "Bus here" reports are kept on this phone only (until Firebase is connected). */
+window.CR_TEST = true; // runs without a server database: routes come from routes.json, bus reports stay on this phone
+(function(){
+  let ROUTES = [];
+  // the routes, stops and timetables live in routes.json next to this file
+  const ready = fetch('routes.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { ROUTES = d; }).catch(() => {});
+  const listeners = {routes: [], live: []};
+  const readLive = () => { try { return JSON.parse(localStorage.getItem('cr-live') || '{}'); } catch (e) { return {}; } };
+  const snap = name => { const docs = name === 'routes' ? ROUTES.map(r => ({id: r.id, data: () => r})) : Object.entries(readLive()).map(([id, d]) => ({id, data: () => d})); return {docs, size: docs.length, empty: !docs.length}; };
+  const fire = name => listeners[name].forEach(f => f(snap(name)));
+  const query = name => ({
+    orderBy(){ return this; }, where(){ return this; }, limit(){ return this; },
+    onSnapshot(next){ listeners[name].push(next); ready.then(() => next(snap(name))); return () => {}; },
+    doc(id){ return { async set(d){ if (name !== 'live') throw {code: 'invalid_argument'}; const all = readLive(); all[id] = d; try { localStorage.setItem('cr-live', JSON.stringify(all)); } catch (e) {} fire('live'); }, async delete(){} }; }
+  });
+  window.cityData = { use: async n => n === 'db' ? {collection: name => query(name)} : n === 'user' ? {canEdit: async () => false, id: async () => ''} : null };
+})();
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const I18N = {"en": {"name": "English", "tagline": "Public transport information for Durban", "routeMap": "Route map", "mapNote": "Stop positions are approximate.", "keyRoute": "route", "keyStop": "your stop", "keyBus": "bus seen", "direction": "Direction", "myStop": "My location", "timetable": "Timetable", "weekday": "Weekday", "saturday": "Saturday", "sunday": "Sunday", "nextBus": "Next bus at your stop", "nextSched": "Next scheduled bus at your stop", "sawBtn": "The bus is at my stop now", "stripTitle": "Route and recent sightings", "stripHelp": "Tap “Bus here” when you see the bus at a stop. Every tap helps the next person waiting.", "busHere": "Bus here", "myStopTag": "(my stop)", "busSeen": "Bus seen {ago}", "justNow": "just now", "minAgo": "{n} min ago", "circle": "Circle route, one way round", "towards": "Towards {stop}", "noDayTimetable": "No timetable for this day", "timesCount": "{day} times ({n})", "schedNext": "Scheduled times · next {t}", "schedNone": "Scheduled times · no more today", "pickRoute": "Pick a route", "chooseBus": "Choose your bus above.", "noRoutes": "No routes added yet.", "nightBig": "Sorry, all buses are finished for tonight", "nightThisMorning": "The earliest bus is at {t} this morning.", "nightOther": "The earliest bus is {day} at {t}.", "nightUnknown": "We don’t have the next bus time yet.", "nightBye": "Rest well, and travel safe.", "dueNow": "Due now", "inMin": "In about {n} min", "inHour": "In about {h} h {m} min", "fromTimetable": "from the timetable", "noTimesToday": "No times for today", "noTimetableDir": "No timetable for this direction yet", "nextBusOn": "Next bus: {day} {t}", "noBuses": "No buses available", "lastLeft": "Last bus left at {t}", "noLive": "No live info", "seenTap": "Seen the bus? Tap “Bus here” below.", "atStop": "At your stop", "minRange": "≈ {a}–{b} min", "lastSeen": "Last seen at {stop}, {ago} · {n} stops away", "tomorrow": "tomorrow", "days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], "toastNA": "Live reports are not available right now.", "toastWait": "Thanks! You just reported. Try again in a moment.", "toastThanks": "Thanks! Bus reported at {stop}.", "toastAccess": "You need contributor access to report buses.", "toastFail": "Could not send that. Please try again.", "liveStopped": "Live updates stopped. Reopen the page to reconnect.", "cantReach": "Can’t reach live data yet. Check your connection.", "offline": "Offline", "offlineNote": "Live data is not available in this view. Open the app while signed in.", "loadFail": "Could not load routes.", "loading": "Loading routes…", "footer": "Live times are estimates from rider reports. Scheduled times come from timetables and may change.", "langLabel": "Language", "transNote": "", "empty": "No routes yet.", "goingTo": "Where am I going?", "distAbout": "About {km} km to {stop}", "rideAbout": "about {min} min on the bus", "pickDest": "Pick where you’re going", "cdTop": "Time until the next bus", "cdNote": "Scheduled for {t} · from the timetable", "pending": "{n} of 3 riders say the bus is here", "reportedBy": "Reported by {n} riders", "confirmedBy": "Confirmed by {n} riders", "finding": "Finding your bus…", "findingSub": "Checking timetables and rider reports", "sending": "Sending…", "takeBus": "Take bus {code}", "busLabel": "Bus", "setMyStop": "Set as my stop", "nextBuses": "Next buses", "close": "Close", "myLoc": "📍 My location (nearest stop)", "nearYou": "📍 Nearest to you: {stop}", "stopTimes": "Bus times at your stop · {day}", "goesVia": "Goes via {list}", "otherWays": "Other buses that go there", "altFrom": "From {stop} · {min} min walk", "altSame": "From {stop}", "routeDetails": "Route details", "findMe": "Use my location", "locFinding": "Finding you…", "nearestFound": "Nearest stop: {stop} · {dist} away · about {min} min walk", "locBlocked": "Location is blocked. Allow location for this page, then try again.", "locFail": "Couldn’t find you. Try again outside or near a window.", "locFar": "You’re far from our routes. The closest stop is {stop}, {dist} away.", "youTag": "you", "nearTitle": "Buses near you", "nearWalk": "{dist} · {min} min walk", "nearNone": "No bus stops near you yet.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "zu": {"name": "isiZulu", "tagline": "Ulwazi lwezokuthutha komphakathi eThekwini", "routeMap": "Imephu yomzila", "mapNote": "Izindawo zezitobhi azinembile ngokuphelele.", "keyRoute": "umzila", "keyStop": "isitobhi sakho", "keyBus": "ibhasi libonakele", "direction": "Indlela", "myStop": "Indawo yami", "timetable": "Isheduli", "weekday": "Phakathi neviki", "saturday": "uMgqibelo", "sunday": "iSonto", "nextBus": "Ibhasi elilandelayo esitobhini sakho", "nextSched": "Ibhasi elilandelayo ngokwesheduli", "sawBtn": "Ibhasi likhona esitobhini sami manje", "stripTitle": "Umzila namabhasi abonwe muva nje", "stripHelp": "Cindezela “Ibhasi lilapha” uma ubona ibhasi esitobhini. Ukucindezela ngakunye kusiza olandelayo olindile.", "busHere": "Ibhasi lilapha", "myStopTag": "(isitobhi sami)", "busSeen": "Ibhasi libonwe {ago}", "justNow": "manje nje", "minAgo": "imizuzu engu-{n} edlule", "circle": "Umzila oyindilinga, ndlela-nye", "towards": "Ubheke: {stop}", "noDayTimetable": "Ayikho isheduli yalolu suku", "timesCount": "{day}: izikhathi ({n})", "schedNext": "Izikhathi · elilandelayo ngo-{t}", "schedNone": "Izikhathi · awekho amanye namuhla", "pickRoute": "Khetha umzila", "chooseBus": "Khetha ibhasi lakho ngenhla.", "noRoutes": "Ayikho imizila okwamanje.", "nightBig": "Uxolo, wonke amabhasi aqedile kulobu busuku", "nightThisMorning": "Ibhasi lokuqala lingo-{t} namhlanje ekuseni.", "nightOther": "Ibhasi lokuqala: {day} ngo-{t}.", "nightUnknown": "Asikasazi isikhathi sebhasi elilandelayo.", "nightBye": "Lala kahle, uhambe kahle.", "dueNow": "Selifika manje", "inMin": "Cishe emizuzwini engu-{n}", "inHour": "Cishe emahoreni angu-{h} nemizuzu engu-{m}", "fromTimetable": "ngokwesheduli", "noTimesToday": "Azikho izikhathi zanamuhla", "noTimetableDir": "Ayikho isheduli yale ndlela okwamanje", "nextBusOn": "Ibhasi elilandelayo: {day} {t}", "noBuses": "Awekho amabhasi atholakalayo", "lastLeft": "Ibhasi lokugcina lihambe ngo-{t}", "noLive": "Alukho ulwazi olubukhoma", "seenTap": "Ulibonile ibhasi? Cindezela “Ibhasi lilapha” ngezansi.", "atStop": "Lisesitobhini sakho", "minRange": "≈ imiz. {a}–{b}", "lastSeen": "Libonwe okokugcina: {stop}, {ago} · izitobhi ezingu-{n} kude", "tomorrow": "kusasa", "days": ["iSonto", "uMsombuluko", "uLwesibili", "uLwesithathu", "uLwesine", "uLwesihlanu", "uMgqibelo"], "toastNA": "Imibiko ebukhoma ayitholakali manje.", "toastWait": "Siyabonga! Usanda kubika. Zama futhi emva kwesikhashana.", "toastThanks": "Siyabonga! Ibhasi libikiwe: {stop}.", "toastAccess": "Udinga imvume yomnikeli ukuze ubike amabhasi.", "toastFail": "Akuthunyelwanga. Sicela uzame futhi.", "liveStopped": "Izibuyekezo ezibukhoma zimile. Vula ikhasi futhi.", "cantReach": "Ulwazi olubukhoma alufinyeleleki okwamanje. Hlola uxhumano lwakho.", "offline": "Awuxhunyiwe", "offlineNote": "Ulwazi olubukhoma alutholakali lapha. Vula uhlelo ungene ku-akhawunti.", "loadFail": "Ayikwazanga ukulayisha imizila.", "loading": "Ilayisha imizila…", "footer": "Izikhathi ezibukhoma ziwukulinganisa okuvela kubagibeli. Izikhathi zesheduli zingashintsha.", "langLabel": "Ulimi", "transNote": "Ukuhumusha kusha futhi kusahlolwa.", "empty": "Ayikho imizila okwamanje.", "goingTo": "Ngiyaphi?", "distAbout": "Cishe ku-{km} km ukuya: {stop}", "rideAbout": "cishe imizuzu engu-{min} ebhasini", "pickDest": "Khetha lapho uya khona", "cdTop": "Isikhathi esisele ngaphambi kwebhasi elilandelayo", "cdNote": "Ihlelelwe u-{t} · ngokwesheduli", "pending": "Abagibeli abangu-{n} kwabangu-3 bathi ibhasi lilapha", "reportedBy": "Kubikwe abagibeli abangu-{n}", "confirmedBy": "Kuqinisekiswe abagibeli abangu-{n}", "finding": "Sifuna ibhasi lakho…", "findingSub": "Sihlola amashedula nemibiko yabagibeli", "sending": "Kuyathunyelwa…", "takeBus": "Gibela ibhasi {code}", "busLabel": "Ibhasi", "setMyStop": "Kwenze isitobhi sami", "nextBuses": "Amabhasi alandelayo", "close": "Vala", "myLoc": "📍 Indawo yami (isitobhi esiseduze)", "nearYou": "📍 Esiseduze nawe: {stop}", "stopTimes": "Izikhathi zamabhasi esitobhini sakho · {day}", "goesVia": "Idlula ku: {list}", "otherWays": "Amanye amabhasi aya khona", "altFrom": "Kusuka ku-{stop} · imizuzu engu-{min} uhamba", "altSame": "Kusuka ku-{stop}", "routeDetails": "Imininingwane yomzila", "findMe": "Sebenzisa indawo yami", "locFinding": "Siyakufuna…", "nearestFound": "Isitobhi esiseduze: {stop} · {dist} kude · cishe imizuzu engu-{min} uhamba ngezinyawo", "locBlocked": "Indawo ivinjiwe. Vumela indawo kuleli khasi, bese uzama futhi.", "locFail": "Asikutholanga. Zama futhi ungaphandle noma eduze nefasitela.", "locFar": "Ukude nemizila yethu. Isitobhi esiseduze yi-{stop}, {dist} kude.", "youTag": "wena", "nearTitle": "Amabhasi aseduze nawe", "nearWalk": "{dist} · imizuzu engu-{min} uhamba", "nearNone": "Azikho izitobhi eziseduze nawe okwamanje.", "mayStillShort": "Bekufanele lifike: lisengafika", "nearToTown": "Eya edolobheni (Durban CBD)", "nearAway": "Ezinye izindlela (KwaMashu, Inanda, Umhlanga, Umlazi nokunye)"}, "xh": {"name": "isiXhosa", "tagline": "Ulwazi lothutho loluntu eThekwini", "routeMap": "Imephu yendlela", "mapNote": "Iindawo zezitishi azichanekanga ngokupheleleyo.", "keyRoute": "indlela", "keyStop": "isitishi sakho", "keyBus": "ibhasi ibonwe", "direction": "Icala", "myStop": "Indawo yam", "timetable": "Amaxesha", "weekday": "Phakathi evekini", "saturday": "uMgqibelo", "sunday": "iCawe", "nextBus": "Ibhasi elandelayo kwisitishi sakho", "nextSched": "Ibhasi elandelayo ngokwamaxesha", "sawBtn": "Ibhasi ikwisitishi sam ngoku", "stripTitle": "Indlela neebhasi ezibonwe kutsha nje", "stripHelp": "Cofa “Ibhasi ilapha” xa ubona ibhasi kwisitishi. Ukucofa ngakunye kunceda olandelayo olindileyo.", "busHere": "Ibhasi ilapha", "myStopTag": "(isitishi sam)", "busSeen": "Ibhasi ibonwe {ago}", "justNow": "ngoku nje", "minAgo": "imizuzu eyi-{n} edlulileyo", "circle": "Indlela ejikelezayo, icala elinye", "towards": "Isiya: {stop}", "noDayTimetable": "Akukho maxesha ngolu suku", "timesCount": "{day}: amaxesha ({n})", "schedNext": "Amaxesha · elandelayo ngo-{t}", "schedNone": "Amaxesha · akusekho namhlanje", "pickRoute": "Khetha indlela", "chooseBus": "Khetha ibhasi yakho ngentla.", "noRoutes": "Akukho ndlela okwangoku.", "nightBig": "Uxolo, zonke iibhasi zigqibile ngobu busuku", "nightThisMorning": "Ibhasi yokuqala ingo-{t} ngale ntsasa.", "nightOther": "Ibhasi yokuqala: {day} ngo-{t}.", "nightUnknown": "Asikalazi ixesha lebhasi elandelayo.", "nightBye": "Lala kakuhle, uhambe kakuhle.", "dueNow": "Iyafika ngoku", "inMin": "Malunga nemizuzu eyi-{n}", "inHour": "Malunga neeyure eziyi-{h} nemizuzu eyi-{m}", "fromTimetable": "ngokwamaxesha", "noTimesToday": "Akukho maxesha anamhlanje", "noTimetableDir": "Akukho maxesha kweli cala okwangoku", "nextBusOn": "Ibhasi elandelayo: {day} {t}", "noBuses": "Akukho bhasi zikhoyo", "lastLeft": "Ibhasi yokugqibela ihambe ngo-{t}", "noLive": "Akukho lwazi lukhoyo ngoku", "seenTap": "Uyibonile ibhasi? Cofa “Ibhasi ilapha” ngezantsi.", "atStop": "Ikwisitishi sakho", "minRange": "≈ imiz. {a}–{b}", "lastSeen": "Ibonwe okokugqibela: {stop}, {ago} · izitishi eziyi-{n} kude", "tomorrow": "ngomso", "days": ["iCawe", "uMvulo", "uLwesibini", "uLwesithathu", "uLwesine", "uLwesihlanu", "uMgqibelo"], "toastNA": "Iingxelo ezikhoyo azifumaneki ngoku.", "toastWait": "Enkosi! Usandula ukuxela. Zama kwakhona emva kwexeshana.", "toastThanks": "Enkosi! Ibhasi ixeliwe: {stop}.", "toastAccess": "Ufuna imvume yomnikeli ukuze uxele iibhasi.", "toastFail": "Ayithunyelwanga. Nceda uzame kwakhona.", "liveStopped": "Uhlaziyo oluthe ngqo lumile. Vula iphepha kwakhona.", "cantReach": "Ulwazi oluthe ngqo alufikeleleki okwangoku. Jonga uqhagamshelo lwakho.", "offline": "Awudibananga", "offlineNote": "Ulwazi oluthe ngqo alufumaneki apha. Vula usetyenziso ungene.", "loadFail": "Ayikwazanga ukulayisha iindlela.", "loading": "Ilayisha iindlela…", "footer": "Amaxesha athe ngqo luqikelelo oluvela kubakhweli. Amaxesha eshedyuli angatshintsha.", "langLabel": "Ulwimi", "transNote": "Iinguqulelo zintsha kwaye zisahlolwa.", "empty": "Akukho ndlela okwangoku.", "goingTo": "Ndiya phi?", "distAbout": "Malunga ne-{km} km ukuya: {stop}", "rideAbout": "malunga nemizuzu eyi-{min} ebhasini", "pickDest": "Khetha apho uya khona", "cdTop": "Ixesha eliseleyo phambi kwebhasi elandelayo", "cdNote": "Icwangciselwe u-{t} · ngokwamaxesha", "pending": "Abakhweli abayi-{n} kwaba-3 bathi ibhasi ilapha", "reportedBy": "Ixelwe ngabakhweli abayi-{n}", "confirmedBy": "Iqinisekiswe ngabakhweli abayi-{n}", "finding": "Sikhangela ibhasi yakho…", "findingSub": "Sijonga amaxesha neengxelo zabakhweli", "sending": "Iyathunyelwa…", "takeBus": "Khwela ibhasi {code}", "busLabel": "Ibhasi", "setMyStop": "Senze isitishi sam", "nextBuses": "Iibhasi ezilandelayo", "close": "Vala", "myLoc": "📍 Indawo yam (isitishi esikufutshane)", "nearYou": "📍 Esikufutshane nawe: {stop}", "stopTimes": "Amaxesha eebhasi kwisitishi sakho · {day}", "goesVia": "Idlula ku: {list}", "otherWays": "Ezinye iibhasi eziya khona", "altFrom": "Ukusuka ku-{stop} · imizuzu eyi-{min} uhamba", "altSame": "Ukusuka ku-{stop}", "routeDetails": "Iinkcukacha zendlela", "findMe": "Sebenzisa indawo yam", "locFinding": "Siyakukhangela…", "nearestFound": "Isitishi esikufutshane: {stop} · {dist} kude · malunga nemizuzu eyi-{min} uhamba ngeenyawo", "locBlocked": "Indawo ivaliwe. Vumela indawo kweli phepha, uze uzame kwakhona.", "locFail": "Asikufumananga. Zama kwakhona uphandle okanye kufutshane nefestile.", "locFar": "Ukude neendlela zethu. Isitishi esikufutshane ngu-{stop}, {dist} kude.", "youTag": "wena", "nearTitle": "Iibhasi ezikufutshane nawe", "nearWalk": "{dist} · imizuzu eyi-{min} uhamba", "nearNone": "Akukho zitishi zikufutshane nawe okwangoku.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "af": {"name": "Afrikaans", "tagline": "Inligting oor openbare vervoer in Durban", "routeMap": "Roetekaart", "mapNote": "Haltes se posisies is benaderd.", "keyRoute": "roete", "keyStop": "jou halte", "keyBus": "bus gesien", "direction": "Rigting", "myStop": "My ligging", "timetable": "Rooster", "weekday": "Weeksdag", "saturday": "Saterdag", "sunday": "Sondag", "nextBus": "Volgende bus by jou halte", "nextSched": "Volgende geskeduleerde bus by jou halte", "sawBtn": "Die bus is nou by my halte", "stripTitle": "Roete en onlangse waarnemings", "stripHelp": "Tik “Bus hier” wanneer jy die bus by ’n halte sien. Elke tik help die volgende persoon wat wag.", "busHere": "Bus hier", "myStopTag": "(my halte)", "busSeen": "Bus gesien {ago}", "justNow": "nou net", "minAgo": "{n} min gelede", "circle": "Sirkelroete, een rigting", "towards": "Na {stop}", "noDayTimetable": "Geen rooster vir hierdie dag nie", "timesCount": "{day}-tye ({n})", "schedNext": "Geskeduleerde tye · volgende {t}", "schedNone": "Geskeduleerde tye · geen meer vandag nie", "pickRoute": "Kies ’n roete", "chooseBus": "Kies jou bus hierbo.", "noRoutes": "Nog geen roetes nie.", "nightBig": "Jammer, al die busse is klaar vir vanaand", "nightThisMorning": "Die vroegste bus is om {t} vanoggend.", "nightOther": "Die vroegste bus is {day} om {t}.", "nightUnknown": "Ons het nog nie die volgende bus se tyd nie.", "nightBye": "Rus lekker, en reis veilig.", "dueNow": "Kom nou", "inMin": "Oor sowat {n} min", "inHour": "Oor sowat {h} h {m} min", "fromTimetable": "volgens die rooster", "noTimesToday": "Geen tye vir vandag nie", "noTimetableDir": "Nog geen rooster vir hierdie rigting nie", "nextBusOn": "Volgende bus: {day} {t}", "noBuses": "Geen busse beskikbaar nie", "lastLeft": "Laaste bus het om {t} vertrek", "noLive": "Geen regstreekse inligting nie", "seenTap": "Die bus gesien? Tik “Bus hier” hieronder.", "atStop": "By jou halte", "minRange": "≈ {a}–{b} min", "lastSeen": "Laas gesien by {stop}, {ago} · {n} haltes weg", "tomorrow": "môre", "days": ["Sondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrydag", "Saterdag"], "toastNA": "Regstreekse verslae is nou nie beskikbaar nie.", "toastWait": "Dankie! Jy het pas gerapporteer. Probeer weer oor ’n rukkie.", "toastThanks": "Dankie! Bus gerapporteer by {stop}.", "toastAccess": "Jy het bydraertoegang nodig om busse te rapporteer.", "toastFail": "Kon dit nie stuur nie. Probeer asseblief weer.", "liveStopped": "Regstreekse opdaterings het gestop. Maak die bladsy weer oop.", "cantReach": "Kan nog nie regstreekse data bereik nie. Kyk jou verbinding.", "offline": "Vanlyn", "offlineNote": "Regstreekse data is nie hier beskikbaar nie. Maak die toep oop terwyl jy aangemeld is.", "loadFail": "Kon nie roetes laai nie.", "loading": "Laai roetes…", "footer": "Regstreekse tye is skattings uit ryers se verslae. Geskeduleerde tye kom uit roosters en kan verander.", "langLabel": "Taal", "transNote": "Vertalings is nuut en word nog nagegaan.", "empty": "Nog geen roetes nie.", "goingTo": "Waarheen gaan ek?", "distAbout": "Sowat {km} km na {stop}", "rideAbout": "sowat {min} min op die bus", "pickDest": "Kies waarheen jy gaan", "cdTop": "Tyd tot die volgende bus", "cdNote": "Geskeduleer vir {t} · volgens die rooster", "pending": "{n} van 3 ryers sê die bus is hier", "reportedBy": "Gerapporteer deur {n} ryers", "confirmedBy": "Bevestig deur {n} ryers", "finding": "Soek jou bus…", "findingSub": "Kyk na roosters en ryers se verslae", "sending": "Stuur tans…", "takeBus": "Neem bus {code}", "busLabel": "Bus", "setMyStop": "Maak my halte", "nextBuses": "Volgende busse", "close": "Maak toe", "myLoc": "📍 My ligging (naaste halte)", "nearYou": "📍 Naaste aan jou: {stop}", "stopTimes": "Bustye by jou halte · {day}", "goesVia": "Ry via {list}", "otherWays": "Ander busse wat daarheen gaan", "altFrom": "Van {stop} · {min} min stap", "altSame": "Van {stop}", "routeDetails": "Roetebesonderhede", "findMe": "Gebruik my ligging", "locFinding": "Soek jou…", "nearestFound": "Naaste halte: {stop} · {dist} weg · sowat {min} min stap", "locBlocked": "Ligging is geblokkeer. Laat ligging vir hierdie bladsy toe en probeer weer.", "locFail": "Kon jou nie vind nie. Probeer weer buite of naby ’n venster.", "locFar": "Jy is ver van ons roetes. Die naaste halte is {stop}, {dist} weg.", "youTag": "jy", "nearTitle": "Busse naby jou", "nearWalk": "{dist} · {min} min stap", "nearNone": "Nog geen haltes naby jou nie.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "nso": {"name": "Sepedi", "tagline": "Tshedimošo ya dinamelwa tša setšhaba ka Durban", "routeMap": "Mmapa wa tsela", "mapNote": "Mafelo a diema ga se a nepagala ka botlalo.", "keyRoute": "tsela", "keyStop": "seema sa gago", "keyBus": "pese e bonwe", "direction": "Lehlakore", "myStop": "Lefelo la ka", "timetable": "Lenaneo la dinako", "weekday": "Matšatši a beke", "saturday": "Mokibelo", "sunday": "Lamorena", "nextBus": "Pese ye e latelago seemeng sa gago", "nextSched": "Pese ye e latelago go ya ka lenaneo", "sawBtn": "Pese e seemeng sa ka bjale", "stripTitle": "Tsela le dipese tše di bonwego bjale bjale", "stripHelp": "Kgotla “Pese e mo” ge o bona pese seemeng. Kgotlo ye nngwe le ye nngwe e thuša yo a latelago a emetšego.", "busHere": "Pese e mo", "myStopTag": "(seema sa ka)", "busSeen": "Pese e bonwe {ago}", "justNow": "bjale bjale", "minAgo": "metsotso ye {n} ye e fetilego", "circle": "Tsela ya sedikologo, lehlakore le tee", "towards": "Go ya: {stop}", "noDayTimetable": "Ga go na lenaneo la letšatši le", "timesCount": "{day}: dinako ({n})", "schedNext": "Dinako · ye e latelago ka {t}", "schedNone": "Dinako · ga go sa na lehono", "pickRoute": "Kgetha tsela", "chooseBus": "Kgetha pese ya gago ka godimo.", "noRoutes": "Ga go na ditsela ga bjale.", "nightBig": "Tshwarelo, dipese ka moka di feditše bošegong bjo", "nightThisMorning": "Pese ya pele ke ka {t} mesong ye.", "nightOther": "Pese ya pele: {day} ka {t}.", "nightUnknown": "Ga re eso tsebe nako ya pese ye e latelago.", "nightBye": "Robala gabotse, o sepele gabotse.", "dueNow": "E fihla bjale", "inMin": "Ka metsotso ye e ka bago {n}", "inHour": "Ka diiri tše e ka bago {h} le metsotso ye {m}", "fromTimetable": "go ya ka lenaneo", "noTimesToday": "Ga go na dinako tša lehono", "noTimetableDir": "Ga go na lenaneo la lehlakore le ga bjale", "nextBusOn": "Pese ye e latelago: {day} {t}", "noBuses": "Ga go na dipese", "lastLeft": "Pese ya mafelelo e tlogile ka {t}", "noLive": "Ga go na tshedimošo ya bjale", "seenTap": "O bone pese? Kgotla “Pese e mo” ka fase.", "atStop": "E seemeng sa gago", "minRange": "≈ metsotso {a}–{b}", "lastSeen": "E bonwe la mafelelo: {stop}, {ago} · diema tše {n} kgole", "tomorrow": "gosasa", "days": ["Lamorena", "Mošupologo", "Labobedi", "Laboraro", "Labone", "Labohlano", "Mokibelo"], "toastNA": "Dipego tša bjale ga di hwetšagale ga bjale.", "toastWait": "Re a leboga! O sa tšwa go bega. Leka gape ka morago ga nakwana.", "toastThanks": "Re a leboga! Pese e begilwe: {stop}.", "toastAccess": "O hloka tumelelo ya mothuši go bega dipese.", "toastFail": "Ga e a romelwa. Hle leka gape.", "liveStopped": "Dipoelo tša bjale di emile. Bula letlakala gape.", "cantReach": "Ga re kgone go fihlelela tshedimošo ya bjale. Lekola kgokagano ya gago.", "offline": "Ga o kgokagane", "offlineNote": "Tshedimošo ya bjale ga e hwetšagale mo. Bula tirišo o tsene.", "loadFail": "Ga re kgone go laiša ditsela.", "loading": "E laiša ditsela…", "footer": "Dinako tša bjale ke dikakanyo go tšwa go banamedi. Dinako tša lenaneo di ka fetoga.", "langLabel": "Polelo", "transNote": "Diphetolelo ke tše mpsha gomme di sa lekolwa.", "empty": "Ga go na ditsela ga bjale.", "goingTo": "Ke ya kae?", "distAbout": "E ka ba {km} km go ya: {stop}", "rideAbout": "e ka ba metsotso ye {min} ka peseng", "pickDest": "Kgetha moo o yago", "cdTop": "Nako ye e šetšego pele ga pese ye e latelago", "cdNote": "E beakantšwe ka {t} · go ya ka lenaneo", "pending": "Banamedi ba {n} go ba 3 ba re pese e mo", "reportedBy": "E begilwe ke banamedi ba {n}", "confirmedBy": "E tiišeditšwe ke banamedi ba {n}", "finding": "Re nyaka pese ya gago…", "findingSub": "Re lekola mananeo le dipego tša banamedi", "sending": "E a romelwa…", "takeBus": "Namela pese {code}", "busLabel": "Pese", "setMyStop": "Dira seema sa ka", "nextBuses": "Dipese tše di latelago", "close": "Tswalela", "myLoc": "📍 Lefelo la ka (seema sa kgauswi)", "nearYou": "📍 Kgauswi le wena: {stop}", "stopTimes": "Dinako tša dipese seemeng sa gago · {day}", "goesVia": "E feta ka: {list}", "otherWays": "Dipese tše dingwe tše di yago gona", "altFrom": "Go tšwa {stop} · metsotso ye {min} ka maoto", "altSame": "Go tšwa {stop}", "routeDetails": "Dintlha tša tsela", "findMe": "Šomiša lefelo la ka", "locFinding": "Re a go nyaka…", "nearestFound": "Seema sa kgauswi: {stop} · {dist} kgole · metsotso ye e ka bago {min} ka maoto", "locBlocked": "Lefelo le thibilwe. Dumelela lefelo letlakaleng le, o leke gape.", "locFail": "Ga re a go hwetša. Leka gape o le ka ntle goba kgauswi le lefasetere.", "locFar": "O kgole le ditsela tša rena. Seema sa kgauswi ke {stop}, {dist} kgole.", "youTag": "wena", "nearTitle": "Dipese tša kgauswi le wena", "nearWalk": "{dist} · metsotso ye {min} ka maoto", "nearNone": "Ga go na diema kgauswi le wena ga bjale.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "st": {"name": "Sesotho", "tagline": "Tlhahisoleseding ya dipalangwang tsa setjhaba Durban", "routeMap": "Mmapa wa tsela", "mapNote": "Dibaka tsa ditopo ha di nepahale ka botlalo.", "keyRoute": "tsela", "keyStop": "setopo sa hao", "keyBus": "bese e bonwe", "direction": "Lehlakore", "myStop": "Sebaka sa ka", "timetable": "Lenane la dinako", "weekday": "Matsatsi a beke", "saturday": "Moqebelo", "sunday": "Sontaha", "nextBus": "Bese e latelang setopong sa hao", "nextSched": "Bese e latelang ho ya ka lenane", "sawBtn": "Bese e setopong sa ka hona joale", "stripTitle": "Tsela le dibese tse bonweng haufinyane", "stripHelp": "Tobetsa “Bese e mona” ha o bona bese setopong. Ho tobetsa ho hong le ho hong ho thusa ya latelang ya emetseng.", "busHere": "Bese e mona", "myStopTag": "(setopo sa ka)", "busSeen": "Bese e bonwe {ago}", "justNow": "hona joale", "minAgo": "metsotso e {n} e fetileng", "circle": "Tsela e potolohang, lehlakore le le leng", "towards": "Ho ya: {stop}", "noDayTimetable": "Ha ho lenane la letsatsi lena", "timesCount": "{day}: dinako ({n})", "schedNext": "Dinako · e latelang ka {t}", "schedNone": "Dinako · ha di sa le teng kajeno", "pickRoute": "Kgetha tsela", "chooseBus": "Kgetha bese ya hao ka hodimo.", "noRoutes": "Ha ho ditsela hajoale.", "nightBig": "Tshwarelo, dibese tsohle di qetile bosiung bona", "nightThisMorning": "Bese ya pele ke ka {t} hoseng hona.", "nightOther": "Bese ya pele: {day} ka {t}.", "nightUnknown": "Ha re eso tsebe nako ya bese e latelang.", "nightBye": "Robala hantle, o tsamaye hantle.", "dueNow": "E fihla hona joale", "inMin": "Ka metsotso e ka bang {n}", "inHour": "Ka dihora tse ka bang {h} le metsotso e {m}", "fromTimetable": "ho ya ka lenane", "noTimesToday": "Ha ho dinako tsa kajeno", "noTimetableDir": "Ha ho lenane la lehlakore lena hajoale", "nextBusOn": "Bese e latelang: {day} {t}", "noBuses": "Ha ho dibese", "lastLeft": "Bese ya ho qetela e tsamaile ka {t}", "noLive": "Ha ho tlhahisoleseding ya hajoale", "seenTap": "O bone bese? Tobetsa “Bese e mona” ka tlase.", "atStop": "E setopong sa hao", "minRange": "≈ metsotso {a}–{b}", "lastSeen": "E bonwe la ho qetela: {stop}, {ago} · ditopo tse {n} hole", "tomorrow": "hosane", "days": ["Sontaha", "Mantaha", "Labobedi", "Laboraro", "Labone", "Labohlano", "Moqebelo"], "toastNA": "Ditlaleho tsa hajoale ha di fumanehe hona joale.", "toastWait": "Re a leboha! O sa tswa tlaleha. Leka hape kamora nakwana.", "toastThanks": "Re a leboha! Bese e tlalehilwe: {stop}.", "toastAccess": "O hloka tumello ya mothusi ho tlaleha dibese.", "toastFail": "Ha e a romelwa. Ka kopo leka hape.", "liveStopped": "Ditlaleho tsa hajoale di emisitswe. Bula leqephe hape.", "cantReach": "Ha re kgone ho fihlella tlhahisoleseding ya hajoale. Hlahloba kgokahano ya hao.", "offline": "Ha o a hokahana", "offlineNote": "Tlhahisoleseding ya hajoale ha e fumanehe mona. Bula app o kene.", "loadFail": "Ha re a kgona ho kenya ditsela.", "loading": "E kenya ditsela…", "footer": "Dinako tsa hajoale ke dikakanyo tse tswang ho bapalami. Dinako tsa lenane di ka fetoha.", "langLabel": "Puo", "transNote": "Diphetolelo ke tse ntjha mme di sa ntse di hlahlojwa.", "empty": "Ha ho ditsela hajoale.", "goingTo": "Ke ya kae?", "distAbout": "Ho ka ba {km} km ho ya: {stop}", "rideAbout": "ho ka ba metsotso e {min} beseng", "pickDest": "Kgetha moo o yang teng", "cdTop": "Nako e setseng pele ho bese e latelang", "cdNote": "E reretswe {t} · ho ya ka lenane", "pending": "Bapalami ba {n} ho ba 3 ba re bese e mona", "reportedBy": "E tlalehilwe ke bapalami ba {n}", "confirmedBy": "E netefaditswe ke bapalami ba {n}", "finding": "Re batla bese ya hao…", "findingSub": "Re hlahloba manane le ditlaleho tsa bapalami", "sending": "E a romelwa…", "takeBus": "Palama bese {code}", "busLabel": "Bese", "setMyStop": "Etsa setopo sa ka", "nextBuses": "Dibese tse latelang", "close": "Kwala", "myLoc": "📍 Sebaka sa ka (setopo se haufi)", "nearYou": "📍 Haufi le wena: {stop}", "stopTimes": "Dinako tsa dibese setopong sa hao · {day}", "goesVia": "E feta ka: {list}", "otherWays": "Dibese tse ding tse yang teng", "altFrom": "Ho tswa {stop} · metsotso e {min} ka maoto", "altSame": "Ho tswa {stop}", "routeDetails": "Dintlha tsa tsela", "findMe": "Sebedisa sebaka sa ka", "locFinding": "Re a o batla…", "nearestFound": "Setopo se haufi: {stop} · {dist} hole · metsotso e ka bang {min} ka maoto", "locBlocked": "Sebaka se thibetswe. Dumella sebaka leqepheng lena, o leke hape.", "locFail": "Ha re a o fumana. Leka hape o le ka ntle kapa haufi le fensetere.", "locFar": "O hole le ditsela tsa rona. Setopo se haufi ke {stop}, {dist} hole.", "youTag": "wena", "nearTitle": "Dibese tse haufi le wena", "nearWalk": "{dist} · metsotso e {min} ka maoto", "nearNone": "Ha ho ditopo haufi le wena hajoale.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "tn": {"name": "Setswana", "tagline": "Tshedimosetso ya dipalangwa tsa setšhaba kwa Durban", "routeMap": "Mmapa wa tsela", "mapNote": "Mafelo a diemelo ga a nepagale ka botlalo.", "keyRoute": "tsela", "keyStop": "seemelo sa gago", "keyBus": "bese e bonwe", "direction": "Ntlha", "myStop": "Lefelo la me", "timetable": "Lenaneo la dinako", "weekday": "Malatsi a beke", "saturday": "Matlhatso", "sunday": "Tshipi", "nextBus": "Bese e e latelang kwa seemelong sa gago", "nextSched": "Bese e e latelang go ya ka lenaneo", "sawBtn": "Bese e kwa seemelong sa me jaanong", "stripTitle": "Tsela le dibese tse di bonweng gone jaanong", "stripHelp": "Tobetsa “Bese e fa” fa o bona bese kwa seemelong. Go tobetsa gongwe le gongwe go thusa yo o latelang a emetse.", "busHere": "Bese e fa", "myStopTag": "(seemelo sa me)", "busSeen": "Bese e bonwe {ago}", "justNow": "gone jaanong", "minAgo": "metsotso e le {n} e e fetileng", "circle": "Tsela e e dikologang, ntlha e le nngwe", "towards": "Go ya: {stop}", "noDayTimetable": "Ga go na lenaneo la letsatsi leno", "timesCount": "{day}: dinako ({n})", "schedNext": "Dinako · e e latelang ka {t}", "schedNone": "Dinako · ga go sa na gompieno", "pickRoute": "Tlhopha tsela", "chooseBus": "Tlhopha bese ya gago fa godimo.", "noRoutes": "Ga go na ditsela ga jaana.", "nightBig": "Maitshwarelo, dibese tsotlhe di fedile bosigong jono", "nightThisMorning": "Bese ya ntlha ke ka {t} mo mosong ono.", "nightOther": "Bese ya ntlha: {day} ka {t}.", "nightUnknown": "Ga re ise re itse nako ya bese e e latelang.", "nightBye": "Robala sentle, o tsamaye sentle.", "dueNow": "E goroga jaanong", "inMin": "Mo metsotsong e ka nna {n}", "inHour": "Mo diureng di ka nna {h} le metsotso e {m}", "fromTimetable": "go ya ka lenaneo", "noTimesToday": "Ga go na dinako tsa gompieno", "noTimetableDir": "Ga go na lenaneo la ntlha eno ga jaana", "nextBusOn": "Bese e e latelang: {day} {t}", "noBuses": "Ga go na dibese", "lastLeft": "Bese ya bofelo e tsamaile ka {t}", "noLive": "Ga go na tshedimosetso ya jaanong", "seenTap": "O bone bese? Tobetsa “Bese e fa” fa tlase.", "atStop": "E kwa seemelong sa gago", "minRange": "≈ metsotso {a}–{b}", "lastSeen": "E bonwe la bofelo: {stop}, {ago} · diemelo di le {n} kgakala", "tomorrow": "ka moso", "days": ["Tshipi", "Mosupologo", "Labobedi", "Laboraro", "Labone", "Labotlhano", "Matlhatso"], "toastNA": "Dipego tsa jaanong ga di bonale ga jaana.", "toastWait": "Re a leboga! O sa tswa go bega. Leka gape morago ga sebakanyana.", "toastThanks": "Re a leboga! Bese e begilwe: {stop}.", "toastAccess": "O tlhoka tetla ya motshwaraganyi go bega dibese.", "toastFail": "Ga e a romelwa. Tsweetswee leka gape.", "liveStopped": "Dipego tsa jaanong di emisitswe. Bula tsebe gape.", "cantReach": "Ga re kgone go fitlhelela tshedimosetso ya jaanong. Tlhola kgokagano ya gago.", "offline": "Ga o a golagana", "offlineNote": "Tshedimosetso ya jaanong ga e bonale fano. Bula app o tsene.", "loadFail": "Ga re a kgona go tsenya ditsela.", "loading": "E tsenya ditsela…", "footer": "Dinako tsa jaanong ke dikakanyo go tswa mo bapalaming. Dinako tsa lenaneo di ka fetoga.", "langLabel": "Puo", "transNote": "Diranolo ke tse dintšhwa e bile di sa ntse di tlhatlhobiwa.", "empty": "Ga go na ditsela ga jaana.", "goingTo": "Ke ya kae?", "distAbout": "E ka nna {km} km go ya: {stop}", "rideAbout": "e ka nna metsotso e {min} mo beseng", "pickDest": "Tlhopha kwa o yang teng", "cdTop": "Nako e e setseng pele ga bese e e latelang", "cdNote": "E rulaganyeditswe {t} · go ya ka lenaneo", "pending": "Bapalami ba le {n} mo go ba le 3 ba re bese e fa", "reportedBy": "E begilwe ke bapalami ba le {n}", "confirmedBy": "E netefaditswe ke bapalami ba le {n}", "finding": "Re batla bese ya gago…", "findingSub": "Re tlhola mananeo le dipego tsa bapalami", "sending": "E a romelwa…", "takeBus": "Palama bese {code}", "busLabel": "Bese", "setMyStop": "Dira seemelo sa me", "nextBuses": "Dibese tse di latelang", "close": "Tswala", "myLoc": "📍 Lefelo la me (seemelo se se gaufi)", "nearYou": "📍 Gaufi le wena: {stop}", "stopTimes": "Dinako tsa dibese kwa seemelong sa gago · {day}", "goesVia": "E feta ka: {list}", "otherWays": "Dibese tse dingwe tse di yang teng", "altFrom": "Go tswa {stop} · metsotso e {min} ka dinao", "altSame": "Go tswa {stop}", "routeDetails": "Dintlha tsa tsela", "findMe": "Dirisa lefelo la me", "locFinding": "Re a go batla…", "nearestFound": "Seemelo se se gaufi: {stop} · {dist} kgakala · metsotso e ka nna {min} ka dinao", "locBlocked": "Lefelo le thibetswe. Letla lefelo mo tsebeng eno, o leke gape.", "locFail": "Ga re a go bona. Leka gape o le kwa ntle kgotsa gaufi le letlhabaphefo.", "locFar": "O kgakala le ditsela tsa rona. Seemelo se se gaufi ke {stop}, {dist} kgakala.", "youTag": "wena", "nearTitle": "Dibese tse di gaufi le wena", "nearWalk": "{dist} · metsotso e {min} ka dinao", "nearNone": "Ga go na diemelo gaufi le wena ga jaana.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "ts": {"name": "Xitsonga", "tagline": "Mahungu ya swifambo swa mani na mani eDurban", "routeMap": "Mepe wa ndlela", "mapNote": "Tindhawu ta switopu a ti kongomanga hi ku helela.", "keyRoute": "ndlela", "keyStop": "xitopu xa wena", "keyBus": "bazi ri voniwile", "direction": "Tlhelo", "myStop": "Ndhawu ya mina", "timetable": "Nxaxamelo wa minkarhi", "weekday": "Masiku ya vhiki", "saturday": "Mugqivela", "sunday": "Sonto", "nextBus": "Bazi leri landzelaka exitopu xa wena", "nextSched": "Bazi leri landzelaka hi ku ya hi nxaxamelo", "sawBtn": "Bazi ri le xitopu xa mina sweswi", "stripTitle": "Ndlela na mabazi lama voniweke sweswinyana", "stripHelp": "Tsindzirhela “Bazi ri laha” loko u vona bazi exitopu. Ku tsindzirhela kun’wana na kun’wana ku pfuna loyi a landzelaka a rindzeleke.", "busHere": "Bazi ri laha", "myStopTag": "(xitopu xa mina)", "busSeen": "Bazi ri voniwile {ago}", "justNow": "sweswi", "minAgo": "timinete ta {n} leti hundzeke", "circle": "Ndlela yo rhendzeleka, tlhelo rin’we", "towards": "Ku ya: {stop}", "noDayTimetable": "A ku na nxaxamelo wa siku leri", "timesCount": "{day}: minkarhi ({n})", "schedNext": "Minkarhi · leri landzelaka hi {t}", "schedNone": "Minkarhi · a ku ha ri na namuntlha", "pickRoute": "Hlawula ndlela", "chooseBus": "Hlawula bazi ra wena laha henhla.", "noRoutes": "A ku na tindlela sweswi.", "nightBig": "Ndzi khomele, mabazi hinkwawo ma herile vusiku lebyi", "nightThisMorning": "Bazi ro sungula ri le ka {t} nimixo lowu.", "nightOther": "Bazi ro sungula: {day} hi {t}.", "nightUnknown": "A hi si tiva nkarhi wa bazi leri landzelaka.", "nightBye": "Etlela kahle, u famba kahle.", "dueNow": "Ri fika sweswi", "inMin": "Endzhaku ka timinete ta kwalomu ka {n}", "inHour": "Endzhaku ka tiawara ta kwalomu ka {h} na timinete ta {m}", "fromTimetable": "hi ku ya hi nxaxamelo", "noTimesToday": "A ku na minkarhi ya namuntlha", "noTimetableDir": "A ku na nxaxamelo wa tlhelo leri sweswi", "nextBusOn": "Bazi leri landzelaka: {day} {t}", "noBuses": "A ku na mabazi", "lastLeft": "Bazi ro hetelela ri sukile hi {t}", "noLive": "A ku na mahungu ya sweswi", "seenTap": "U vonile bazi? Tsindzirhela “Bazi ri laha” laha hansi.", "atStop": "Ri le xitopu xa wena", "minRange": "≈ timinete {a}–{b}", "lastSeen": "Ri voniwile ro hetelela: {stop}, {ago} · switopu swa {n} ekule", "tomorrow": "mundzuku", "days": ["Sonto", "Musumbhunuku", "Ravumbirhi", "Ravunharhu", "Ravumune", "Ravuntlhanu", "Mugqivela"], "toastNA": "Swiviko swa sweswi a swi kumeki sweswi.", "toastWait": "Inkomu! U ha ku vika. Ringeta nakambe endzhaku ka nkarhinyana.", "toastThanks": "Inkomu! Bazi ri vikiwile: {stop}.", "toastAccess": "U lava mpfumelelo wa muhlanganyeri ku vika mabazi.", "toastFail": "A swi rhumeriwanga. Hi kombela u ringeta nakambe.", "liveStopped": "Swiviko swa sweswi swi yimile. Pfula pheji nakambe.", "cantReach": "A hi koti ku fikelela mahungu ya sweswi. Kambela vuhlanganisi bya wena.", "offline": "A wu hlanganisiwanga", "offlineNote": "Mahungu ya sweswi a ma kumeki laha. Pfula app u nghena.", "loadFail": "A hi swi kotanga ku layicha tindlela.", "loading": "Ku layicha tindlela…", "footer": "Minkarhi ya sweswi i swiringanyeto ku suka eka vakhandziyi. Minkarhi ya nxaxamelo yi nga cinca.", "langLabel": "Ririmi", "transNote": "Vuhundzuluxi i byintshwa naswona bya ha kamberiwa.", "empty": "A ku na tindlela sweswi.", "goingTo": "Ndzi ya kwihi?", "distAbout": "Kwalomu ka {km} km ku ya: {stop}", "rideAbout": "kwalomu ka timinete ta {min} ebazini", "pickDest": "Hlawula laha u yaka kona", "cdTop": "Nkarhi lowu saleke ku fika bazi leri landzelaka", "cdNote": "Yi hleleriwe {t} · hi ku ya hi nxaxamelo", "pending": "Vakhandziyi va {n} eka va 3 va ri bazi ri laha", "reportedBy": "Ri vikiwile hi vakhandziyi va {n}", "confirmedBy": "Ri tiyisisiwile hi vakhandziyi va {n}", "finding": "Hi lavisisa bazi ra wena…", "findingSub": "Hi kambela minxaxamelo na swiviko swa vakhandziyi", "sending": "Swa rhumeriwa…", "takeBus": "Khandziya bazi {code}", "busLabel": "Bazi", "setMyStop": "Endla xitopu xa mina", "nextBuses": "Mabazi lama landzelaka", "close": "Pfala", "myLoc": "📍 Ndhawu ya mina (xitopu xa kusuhi)", "nearYou": "📍 Kusuhi na wena: {stop}", "stopTimes": "Minkarhi ya mabazi exitopu xa wena · {day}", "goesVia": "Ri hundza hi: {list}", "otherWays": "Mabazi man'wana lama yaka kona", "altFrom": "Ku suka {stop} · timinete ta {min} hi milenge", "altSame": "Ku suka {stop}", "routeDetails": "Vuxokoxoko bya ndlela", "findMe": "Tirhisa ndhawu ya mina", "locFinding": "Hi ku lavisisa…", "nearestFound": "Xitopu xa kusuhi: {stop} · {dist} ekule · timinete ta kwalomu ka {min} hi milenge", "locBlocked": "Ndhawu yi sivelekile. Pfumelela ndhawu eka pheji leri, kutani u ringeta nakambe.", "locFail": "A hi ku kumanga. Ringeta nakambe u ri ehandle kumbe kusuhi na fasitere.", "locFar": "U le kule na tindlela ta hina. Xitopu xa kusuhi i {stop}, {dist} ekule.", "youTag": "wena", "nearTitle": "Mabazi ya kusuhi na wena", "nearWalk": "{dist} · timinete ta {min} hi milenge", "nearNone": "A ku na switopu kusuhi na wena sweswi.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "ss": {"name": "siSwati", "tagline": "Lwatiso lwekutfutfwa kwemphakatsi eThekwini", "routeMap": "Imephu yendlela", "mapNote": "Tindzawo tetitobhi atinembanga ngalokuphelele.", "keyRoute": "indlela", "keyStop": "sitobhi sakho", "keyBus": "libhasi libonakele", "direction": "Luhlangotsi", "myStop": "Indzawo yami", "timetable": "Luhlelo lwetikhatsi", "weekday": "Emalanga eliviki", "saturday": "uMgcibelo", "sunday": "liSontfo", "nextBus": "Libhasi lelilandzelako esitobhini sakho", "nextSched": "Libhasi lelilandzelako ngekweluhlelo", "sawBtn": "Libhasi lisesitobhini sami nyalo", "stripTitle": "Indlela nemabhasi lasandza kubonwa", "stripHelp": "Cindzetela “Libhasi lilapha” nawubona libhasi esitobhini. Kucindzetela ngakunye kusita lolandzelako lolindzile.", "busHere": "Libhasi lilapha", "myStopTag": "(sitobhi sami)", "busSeen": "Libhasi libonwe {ago}", "justNow": "nyalo nje", "minAgo": "emaminithi la-{n} ledlulile", "circle": "Indlela leyindilinga, luhlangotsi lunye", "towards": "Libhekise: {stop}", "noDayTimetable": "Akukho luhlelo lwalelilanga", "timesCount": "{day}: tikhatsi ({n})", "schedNext": "Tikhatsi · lelilandzelako nga-{t}", "schedNone": "Tikhatsi · akusenalo lamuhla", "pickRoute": "Khetsa indlela", "chooseBus": "Khetsa libhasi lakho ngenhla.", "noRoutes": "Akukabi nemindlela.", "nightBig": "Ncesi, onkhe emabhasi aphelile kulobusuku", "nightThisMorning": "Libhasi lekucala linga-{t} ekuseni.", "nightOther": "Libhasi lekucala: {day} nga-{t}.", "nightUnknown": "Asikasati sikhatsi selibhasi lelilandzelako.", "nightBye": "Lala kahle, uhambe kahle.", "dueNow": "Liyefika nyalo", "inMin": "Cishe emaminithini la-{n}", "inHour": "Cishe emahoreni la-{h} nemaminithi la-{m}", "fromTimetable": "ngekweluhlelo", "noTimesToday": "Atikho tikhatsi talamuhla", "noTimetableDir": "Akukho luhlelo lwalaluhlangotsi okwamanje", "nextBusOn": "Libhasi lelilandzelako: {day} {t}", "noBuses": "Akukho emabhasi", "lastLeft": "Libhasi lekugcina lihambe nga-{t}", "noLive": "Akukho lwatiso lwanyalo", "seenTap": "Ulibonile libhasi? Cindzetela “Libhasi lilapha” ngentasi.", "atStop": "Lisesitobhini sakho", "minRange": "≈ emaminithi {a}–{b}", "lastSeen": "Libonwe kugcina: {stop}, {ago} · titobhi leti-{n} khashane", "tomorrow": "kusasa", "days": ["liSontfo", "uMsombuluko", "Lesibili", "Lesitsatfu", "Lesine", "Lesihlanu", "uMgcibelo"], "toastNA": "Imibiko yanyalo ayitfolakali nyalo.", "toastWait": "Siyabonga! Usandza kubika. Zama futsi emvakwesikhashana.", "toastThanks": "Siyabonga! Libhasi libikiwe: {stop}.", "toastAccess": "Udzinga imvumo yemsiti kute ubike emabhasi.", "toastFail": "Akutfunyelwanga. Sicela uzame futsi.", "liveStopped": "Lwatiso lwanyalo lumile. Vula likhasi futsi.", "cantReach": "Asikhoni kufinyelela lwatiso lwanyalo. Hlola kuchumana kwakho.", "offline": "Awuchumananga", "offlineNote": "Lwatiso lwanyalo alutfolakali lapha. Vula luhlelo ungene.", "loadFail": "Asikhonanga kulayisha tindlela.", "loading": "Kulayisha tindlela…", "footer": "Tikhatsi tanyalo kulinganisa lokusuka kubagibeli. Tikhatsi teluhlelo tingashintja.", "langLabel": "Lulwimi", "transNote": "Kuhumusha kusha futsi kusahlolwa.", "empty": "Akukabi nemindlela.", "goingTo": "Ngiyaphi?", "distAbout": "Cishe {km} km kuya: {stop}", "rideAbout": "cishe emaminithi la-{min} ebhasini", "pickDest": "Khetsa lapho uya khona", "cdTop": "Sikhatsi lesisele ngaphambi kwelibhasi lelilandzelako", "cdNote": "Ihlelelwe nga-{t} · ngekweluhlelo", "pending": "Bagibeli labali-{n} kulabati-3 batsi libhasi lilapha", "reportedBy": "Libikwe ngubagibeli labali-{n}", "confirmedBy": "Kucinisekiswe ngubagibeli labali-{n}", "finding": "Sifuna libhasi lakho…", "findingSub": "Sihlola tinhlelo nemibiko yebagibeli", "sending": "Kuyatfunyelwa…", "takeBus": "Gibela libhasi {code}", "busLabel": "Libhasi", "setMyStop": "Kwente sitobhi sami", "nextBuses": "Emabhasi lalandzelako", "close": "Vala", "myLoc": "📍 Indzawo yami (sitobhi lesiseduze)", "nearYou": "📍 Leseduze nawe: {stop}", "stopTimes": "Tikhatsi temabhasi esitobhini sakho · {day}", "goesVia": "Idlula ku: {list}", "otherWays": "Lamanye emabhasi laya khona", "altFrom": "Kusuka ku-{stop} · emaminithi la-{min} uhamba", "altSame": "Kusuka ku-{stop}", "routeDetails": "Imininingwane yemgwaco", "findMe": "Sebentisa indzawo yami", "locFinding": "Siyakufuna…", "nearestFound": "Sitobhi lesiseduze: {stop} · {dist} khashane · cishe emaminithi la-{min} uhamba ngetinyawo", "locBlocked": "Indzawo ivinjiwe. Vumela indzawo kulelikhasi, bese uyazama futsi.", "locFail": "Asikutfolanga. Zama futsi ungaphandle nobe eduze nelifasitelo.", "locFar": "Ukhashane netindlela tetfu. Sitobhi lesiseduze ngu-{stop}, {dist} khashane.", "youTag": "wena", "nearTitle": "Emabhasi laseduze nawe", "nearWalk": "{dist} · emaminithi la-{min} uhamba", "nearNone": "Kute titobhi letiseduze nawe kwanyalo.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "ve": {"name": "Tshivenḓa", "tagline": "Mafhungo a zwiendedzi zwa tshitshavha ngei Durban", "routeMap": "Mepe wa nḓila", "mapNote": "Fhethu ha zwitopo a ho ngo khwaṱha nga u fhelela.", "keyRoute": "nḓila", "keyStop": "tshitopo tshaṋu", "keyBus": "bisi yo vhonala", "direction": "Thungo", "myStop": "Fhethu hanga", "timetable": "Mutevhe wa zwifhinga", "weekday": "Maḓuvha a vhege", "saturday": "Mugivhela", "sunday": "Swondaha", "nextBus": "Bisi i tevhelaho tshitoponi tshaṋu", "nextSched": "Bisi i tevhelaho u ya nga mutevhe", "sawBtn": "Bisi i tshitoponi tshanga zwino", "stripTitle": "Nḓila na dzibisi dzo vhonwaho zwenezwino", "stripHelp": "Bavhani “Bisi i fhano” musi ni tshi vhona bisi tshitoponi. U bavha huṅwe na huṅwe hu thusa ane a tevhela o lindela.", "busHere": "Bisi i fhano", "myStopTag": "(tshitopo tshanga)", "busSeen": "Bisi yo vhonwa {ago}", "justNow": "zwino", "minAgo": "minithi dza {n} dzo fhiraho", "circle": "Nḓila i monaho, thungo nthihi", "towards": "I ya: {stop}", "noDayTimetable": "A hu na mutevhe wa ḓuvha ili", "timesCount": "{day}: zwifhinga ({n})", "schedNext": "Zwifhinga · i tevhelaho nga {t}", "schedNone": "Zwifhinga · a hu tsha vha na ṋamusi", "pickRoute": "Khethani nḓila", "chooseBus": "Khethani bisi yaṋu afho nṱha.", "noRoutes": "A hu na nḓila zwino.", "nightBig": "Pfarelo, dzibisi dzoṱhe dzo fhela vhusiku uhu", "nightThisMorning": "Bisi ya u thoma i nga {t} matsheloni aya.", "nightOther": "Bisi ya u thoma: {day} nga {t}.", "nightUnknown": "A ri athu ḓivha tshifhinga tsha bisi i tevhelaho.", "nightBye": "Edelani zwavhuḓi, ni tshimbile zwavhuḓi.", "dueNow": "I khou swika zwino", "inMin": "Nga minithi dza {n}", "inHour": "Nga awara dza {h} na minithi dza {m}", "fromTimetable": "u ya nga mutevhe", "noTimesToday": "A hu na zwifhinga zwa ṋamusi", "noTimetableDir": "A hu na mutevhe wa thungo iyi zwino", "nextBusOn": "Bisi i tevhelaho: {day} {t}", "noBuses": "A hu na dzibisi", "lastLeft": "Bisi ya u fhedza yo ṱuwa nga {t}", "noLive": "A hu na mafhungo a zwino", "seenTap": "No vhona bisi? Bavhani “Bisi i fhano” afho fhasi.", "atStop": "I tshitoponi tshaṋu", "minRange": "≈ minithi {a}–{b}", "lastSeen": "Yo vhonwa u fhedzisela: {stop}, {ago} · zwitopo zwa {n} kule", "tomorrow": "matshelo", "days": ["Swondaha", "Musumbuluwo", "Ḽavhuvhili", "Ḽavhuraru", "Ḽavhuṋa", "Ḽavhuṱanu", "Mugivhela"], "toastNA": "Mivhigo ya zwino a i wanali zwino.", "toastWait": "Ndo livhuwa! No kha ḓi bva u vhiga. Lingedzani hafhu nga murahu ha tshifhinganyana.", "toastThanks": "Ndo livhuwa! Bisi yo vhigwa: {stop}.", "toastAccess": "Ni ṱoḓa thendelo ya muthusi u vhiga dzibisi.", "toastFail": "A zwo ngo rumelwa. Ri humbela ni lingedze hafhu.", "liveStopped": "Mivhigo ya zwino yo ima. Vulani siaṱari hafhu.", "cantReach": "A ri koni u swikela mafhungo a zwino. Ṱolani vhukwamani haṋu.", "offline": "A ni ngo ṱumana", "offlineNote": "Mafhungo a zwino a a wanali fhano. Vulani app ni dzhene.", "loadFail": "A ro ngo kona u hwala nḓila.", "loading": "I khou hwala nḓila…", "footer": "Zwifhinga zwa zwino ndi khakhathelo dzi bvaho kha vhapaseni. Zwifhinga zwa mutevhe zwi nga shanduka.", "langLabel": "Luambo", "transNote": "Ṱhalutshedzo ndi ntswa nahone i kha ḓi sedzuluswa.", "empty": "A hu na nḓila zwino.", "goingTo": "Ndi ya ngafhi?", "distAbout": "Hu nga vha {km} km u ya: {stop}", "rideAbout": "hu nga vha minithi dza {min} bisini", "pickDest": "Khethani hune na ya hone", "cdTop": "Tshifhinga tsho salaho phanḓa ha bisi i tevhelaho", "cdNote": "Yo dzudzanyelwa {t} · u ya nga mutevhe", "pending": "Vhapaseni vha {n} kha vha 3 vha ri bisi i fhano", "reportedBy": "Yo vhigwa nga vhapaseni vha {n}", "confirmedBy": "Yo khwaṱhisedzwa nga vhapaseni vha {n}", "finding": "Ri khou ṱoḓa bisi yaṋu…", "findingSub": "Ri khou sedza mitevhe na mivhigo ya vhapaseni", "sending": "Zwi khou rumelwa…", "takeBus": "Namelani bisi {code}", "busLabel": "Bisi", "setMyStop": "Ita tshitopo tshanga", "nextBuses": "Dzibisi dzi tevhelaho", "close": "Valani", "myLoc": "📍 Fhethu hanga (tshitopo tsha tsini)", "nearYou": "📍 Tsini na inwi: {stop}", "stopTimes": "Zwifhinga zwa bisi kha tshitopo tshaṋu · {day}", "goesVia": "I fhira nga: {list}", "otherWays": "Dzinwe bisi dzine dza ya henefho", "altFrom": "U bva {stop} · minithi dza {min} nga milenzhe", "altSame": "U bva {stop}", "routeDetails": "Zwidodombedzwa zwa nḓila", "findMe": "Shumisani fhethu hanga", "locFinding": "Ri khou ni ṱoḓa…", "nearestFound": "Tshitopo tsha tsini: {stop} · {dist} kule · minithi dza {min} nga milenzhe", "locBlocked": "Fhethu ho thivhelwa. Tendelani fhethu kha siaṱari ili, ni lingedze hafhu.", "locFail": "A ro ngo ni wana. Lingedzani hafhu ni nnḓa kana tsini na fasiṱere.", "locFar": "Ni kule na nḓila dzashu. Tshitopo tsha tsini ndi {stop}, {dist} kule.", "youTag": "inwi", "nearTitle": "Bisi dza tsini na inwi", "nearWalk": "{dist} · minithi dza {min} nga milenzhe", "nearNone": "A hu na zwitopo zwa tsini na inwi zwino.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}, "nr": {"name": "isiNdebele", "tagline": "Ilwazi ngokuthuthwa komphakathi eThekwini", "routeMap": "Imephu yendlela", "mapNote": "Iindawo zeentobhi azinembi ngokupheleleko.", "keyRoute": "indlela", "keyStop": "isitobhi sakho", "keyBus": "ibhesi libonakele", "direction": "Ihlangothi", "myStop": "Indawo yami", "timetable": "Ihlelo lesikhathi", "weekday": "Amalanga weveke", "saturday": "uMgqibelo", "sunday": "iSondo", "nextBus": "Ibhesi elilandelako esitobhini sakho", "nextSched": "Ibhesi elilandelako ngokwehlelo", "sawBtn": "Ibhesi lisesitobhini sami nje", "stripTitle": "Indlela neembhesi ezisanda kubonwa", "stripHelp": "Gandelela “Ibhesi lilapha” nawubona ibhesi esitobhini. Ukugandelela ngakunye kusiza olandelako olindileko.", "busHere": "Ibhesi lilapha", "myStopTag": "(isitobhi sami)", "busSeen": "Ibhesi libonwe {ago}", "justNow": "nje", "minAgo": "imizuzu eli-{n} edlulileko", "circle": "Indlela ejikelezako, ihlangothi linye", "towards": "Libheke: {stop}", "noDayTimetable": "Alikho ihlelo lalelilanga", "timesCount": "{day}: iinkhathi ({n})", "schedNext": "Iinkhathi · elilandelako ngo-{t}", "schedNone": "Iinkhathi · azisekho namhlanje", "pickRoute": "Khetha indlela", "chooseBus": "Khetha ibhesi lakho ngehla.", "noRoutes": "Azikho iindlela okwanje.", "nightBig": "Ngiyacolisa, zoke iimbhesi ziphelile kilobu busuku", "nightThisMorning": "Ibhesi lokuthoma lingo-{t} ekuseni.", "nightOther": "Ibhesi lokuthoma: {day} ngo-{t}.", "nightUnknown": "Asikasazi isikhathi sebhesi elilandelako.", "nightBye": "Lala kuhle, ukhambe kuhle.", "dueNow": "Liyafika nje", "inMin": "Pheze emizuzwini eli-{n}", "inHour": "Pheze emahoreni ali-{h} nemizuzu eli-{m}", "fromTimetable": "ngokwehlelo", "noTimesToday": "Azikho iinkhathi zanamhlanje", "noTimetableDir": "Alikho ihlelo lalelihlangothi okwanje", "nextBusOn": "Ibhesi elilandelako: {day} {t}", "noBuses": "Azikho iimbhesi", "lastLeft": "Ibhesi lokugcina likhambe ngo-{t}", "noLive": "Alikho ilwazi lanje", "seenTap": "Ulibonile ibhesi? Gandelela “Ibhesi lilapha” ngezansi.", "atStop": "Lisesitobhini sakho", "minRange": "≈ imiz. {a}–{b}", "lastSeen": "Libonwe kokugcina: {stop}, {ago} · iintobhi ezi-{n} kude", "tomorrow": "kusasa", "days": ["iSondo", "uMvulo", "uLesibili", "uLesithathu", "uLesine", "uLesihlanu", "uMgqibelo"], "toastNA": "Imibiko yanje ayifumaneki nje.", "toastWait": "Siyathokoza! Usanda kubika. Linga godu ngemva kwesikhatjhana.", "toastThanks": "Siyathokoza! Ibhesi libikiwe: {stop}.", "toastAccess": "Utlhoga imvumo yomsizi bona ubike iimbhesi.", "toastFail": "Akuthunyelwanga. Sibawa ulinge godu.", "liveStopped": "Ilwazi lanje lijamile. Vula ikhasi godu.", "cantReach": "Asikghoni ukufikelela ilwazi lanje. Hlola ukuhlanganiswa kwakho.", "offline": "Awuhlanganisiwe", "offlineNote": "Ilwazi lanje alifumaneki lapha. Vula i-app ungene.", "loadFail": "Asikghonanga ukulayitha iindlela.", "loading": "Ilayitha iindlela…", "footer": "Iinkhathi zanje kulinganisa okuvela kubakhweli. Iinkhathi zehlelo zingatjhentjha.", "langLabel": "Ilimi", "transNote": "Ukutjhugululwa kutjha begodu kusahlolwa.", "empty": "Azikho iindlela okwanje.", "goingTo": "Ngiyaphi?", "distAbout": "Pheze ku-{km} km ukuya: {stop}", "rideAbout": "pheze imizuzu eli-{min} ebhesini", "pickDest": "Khetha lapho uya khona", "cdTop": "Isikhathi esiseleko ngaphambi kwebhesi elilandelako", "cdNote": "Ihlelelwe ngo-{t} · ngokwehlelo", "pending": "Abakhweli abali-{n} kwaba-3 bathi ibhesi lilapha", "reportedBy": "Libikwe babakhweli abali-{n}", "confirmedBy": "Kuqinisekiswe babakhweli abali-{n}", "finding": "Sifuna ibhesi lakho…", "findingSub": "Sihlola amahlelo nemibiko yabakhweli", "sending": "Kuyathunyelwa…", "takeBus": "Khwela ibhesi {code}", "busLabel": "Ibhesi", "setMyStop": "Kwenze isitobhi sami", "nextBuses": "Iimbhesi ezilandelako", "close": "Vala", "myLoc": "📍 Indawo yami (isitobhi esiseduze)", "nearYou": "📍 Esiseduze nawe: {stop}", "stopTimes": "Iinkhathi zamabhasi esitobhini sakho · {day}", "goesVia": "Idlula ku: {list}", "otherWays": "Amanye amabhasi aya khona", "altFrom": "Ukusuka ku-{stop} · imizuzu eli-{min} ukhamba", "altSame": "Ukusuka ku-{stop}", "routeDetails": "Imininingwana yendlela", "findMe": "Sebenzisa indawo yami", "locFinding": "Siyakufuna…", "nearestFound": "Isitobhi esiseduze: {stop} · {dist} kude · pheze imizuzu eli-{min} ukhamba ngeenyawo", "locBlocked": "Indawo ivinjiwe. Vumela indawo kileli khasi, bese ulinga godu.", "locFail": "Asikutholanga. Linga godu ungaphandle namkha eduze nefesitere.", "locFar": "Ukude neendlela zethu. Isitobhi esiseduze ngu-{stop}, {dist} kude.", "youTag": "wena", "nearTitle": "Amabhasi aseduze nawe", "nearWalk": "{dist} · imizuzu eli-{min} ukhamba", "nearNone": "Azikho iinsitobhi eziseduze nawe nje.", "mayStillShort": "Due: may still come (up to 15 min late)", "nearToTown": "To town (Durban CBD)", "nearAway": "Other ways (KwaMashu, Inanda, Umhlanga, Umlazi and more)"}};
+const LANGS = ['en','zu','xh','af','nso','st','tn','ts','ss','ve','nr'];
+let lang = 'en';
+try { const s = localStorage.getItem('hamba-lang'); if (s && I18N[s]) lang = s; } catch (e) {}
+const t = (k, v) => { let s = I18N[lang][k]; if (s === undefined || (s === '' && k !== 'transNote')) s = I18N.en[k]; s = String(s).replace(/\{(\w+)\}/g, (_, x) => v && v[x] !== undefined ? v[x] : ''); return lang === 'en' ? s.replace(/\b1 riders\b/, '1 rider').replace(/\b1 stops\b/, '1 stop') : s; };
+const dayName = d => t(d);
+function applyStatic(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BUS = '<svg class="bus" viewBox="0 0 40 36" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="7" fill="#ff5a3c"/><rect x="6" y="6" width="12" height="9" rx="2" fill="#fff"/><rect x="22" y="6" width="12" height="9" rx="2" fill="#fff"/><circle cx="11" cy="30" r="4" fill="#06333a"/><circle cx="29" cy="30" r="4" fill="#06333a"/></svg>';
+const WINDOW = 90 * 60000;
+let riderId = '', routesLoaded = false;
+try { riderId = localStorage.getItem('hamba-rid') || ''; if (!riderId) { riderId = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem('hamba-rid', riderId); } } catch (e) { riderId = 'd' + Math.random().toString(36).slice(2, 10); }
+const today = () => { const d = new Date().getDay(); return d===0?'sunday':d===6?'saturday':'weekday'; };
+let db = null, routes = [], raw = {}, live = {}, sel = {area:null, route:null, dir:'out', stop:0}, day = today(), canAdmin = false, lastReport = 0, unsubLive = null;
+
+try { Object.assign(sel, JSON.parse(localStorage.getItem('hamba-sel') || '{}')); } catch (e) {}
+const saveSel = () => { try { localStorage.setItem('hamba-sel', JSON.stringify(sel)); } catch (e) {} };
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2600); }
+const ago = ms => { const m=Math.round(ms/60000); return m<1 ? t('justNow') : t('minAgo', {n:m}); };
+const route = () => routes.find(r => r.id === sel.route);
+
+// Areas a bus passes through, not only where it starts: every bus with a stop in an area is listed under that area too.
+// Each stop belongs to the nearest neighbourhood below (if it is close enough), plus a few names that say where they are.
+const ZONES = [
+  ['Berea', -29.845, 30.998, 1.5], ['Bluff & Fynnland', -29.925, 31.025, 2.5], ['Chesterville', -29.854, 30.962, 1.2],
+  ['Durban North & Umhlanga', -29.73, 31.075, 3], ['Durban North & Umhlanga', -29.785, 31.042, 2.2],
+  ["Gwala's House (Inanda)", -29.69, 30.935, 2.5], ['KwaMashu', -29.748, 30.985, 2], ['KwaMashu', -29.725, 30.948, 1.8],
+  ['Lamontville', -29.946, 30.948, 1.5], ['Marine Garage & Wentworth', -29.933, 30.997, 1.3], ['Morningside', -29.822, 31.021, 1.4],
+  ['Mt Vernon & Malvern', -29.879, 30.942, 1.5], ['Newlands East', -29.765, 30.962, 1.5], ['Pinetown & Westville', -29.815, 30.86, 2.5],
+  ['Pinetown & Westville', -29.83, 30.92, 1.8], ['Shallcross & Hillview', -29.875, 30.877, 1.5], ['Umbilo', -29.875, 30.99, 1.3],
+  ['Umlazi', -29.965, 30.9, 3], ['Woodlands & Woodhaven', -29.91, 30.944, 1.5],
+  ['Phoenix & Mt Edgecombe', -29.722, 31.02, 2],
+  ['Clairwood, Mobeni & Jacobs', -29.918, 30.985, 1.6], ['Overport & Sydenham', -29.834, 30.99, 1.2]
+];
+const NAMED = [['Red Hill, Avoca & Greenwood Park', /\((Red Hill|Avoca|Moriah|Parkhill)\)|Redhill Station/], ['Morningside', /\((Morningside|Windermere)\)|Umgeni Station/]];
+let zoneCache = null, zoneFor = null;
+function zonesOf(r){
+  if (zoneFor !== routes) { zoneCache = new Map(); zoneFor = routes; }
+  if (zoneCache.has(r.id)) return zoneCache.get(r.id);
+  const sh = shapeOf(r), z = r.stops.map((s, i) => {
+    const n = NAMED.find(([, re]) => re.test(s)); if (n) return n[0];
+    if (!sh || /Durban CBD/.test(s)) return null;
+    const p = posAt(sh, off(r, i, 'out')); let best = null, bd = 1e9;
+    ZONES.forEach(([name, la, lo, rad]) => { const d = geoKm(p, [la, lo]); if (d <= rad && d < bd) { bd = d; best = name; } });
+    return best;
+  });
+  zoneCache.set(r.id, z); return z;
+}
+const PASS = [...new Set(ZONES.map(z => z[0]).concat(NAMED.map(n => n[0])))].map(name => ({name}));
+const passes = (r, a) => r.area !== a && zonesOf(r).includes(a);
+// the stop to start from when a bus is picked under an area it passes: the first stop of that area (the last one if it is near the end of the route)
+const areaStop = (r, a) => { if (r.area === a) return 0; const z = zonesOf(r), named = r.stops.findIndex(s => /\(Red Hill\)/.test(s) && a.startsWith('Red Hill')); if (named >= 0) return named; const i = z.indexOf(a), j = z.lastIndexOf(a); if (i < 0) return 0; return i > (r.stops.length - 1) / 2 ? j : i; };
+const areaDir = (r, i) => (!r.circle && i > (r.stops.length - 1) / 2) ? 'in' : 'out';
+function renderRoutes(){
+  $('mpop').hidden = true;
+  $('empty').hidden = routes.length > 0;
+  const areas = [...new Set(routes.map(r => r.area).concat(PASS.filter(p => routes.some(r => passes(r, p.name))).map(p => p.name)))].sort((x, y) => x.localeCompare(y, 'en', {sensitivity: 'base'}));
+  if (!areas.includes(sel.area)) sel.area = (route() && route().area) || areas[0] || null;
+  $('areas').innerHTML = areas.map(a => `<button class="chip" data-area="${esc(a)}" aria-pressed="${a===sel.area}">${esc(a)}</button>`).join('');
+  const inArea = routes.filter(r => r.area === sel.area).concat(routes.filter(r => passes(r, sel.area)));
+  if (!inArea.some(r => r.id === sel.route) && inArea.length) { sel.route = inArea[0].id; sel.stop = areaStop(inArea[0], sel.area); sel.dir = areaDir(inArea[0], sel.stop); }
+  $('routes').innerHTML = inArea.map(r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.name)}</button>`).join('');
+  const r = route();
+  $('routeNote').textContent = r && r.note ? (r.note.match(/^.*?[.!?](\s|$)/) || [r.note])[0].trim() : '';
+  $('day').value = day;
+  if (!r) { $('routeMore').hidden = true; $('altsBox').hidden = true; $('trip').hidden = true; $('dir').innerHTML=''; $('mystop').innerHTML=''; $('strip').innerHTML=''; renderMap(); renderSign(); return; }
+  const first = r.stops[0], last = r.stops[r.stops.length-1];
+  if (r.circle) { sel.dir = 'out'; $('dir').innerHTML = `<option value="out">${esc(t('circle'))}</option>`; $('dir').disabled = true; }
+  else { $('dir').innerHTML = ['out','in'].map(d => { const v = viaOf(r, d, 2).map(shortName); return `<option value="${d}">${esc(t('towards',{stop: shortName(d === 'out' ? last : first)}) + (v.length ? ' (' + v.join(', ') + ')' : ''))}</option>`; }).join(''); $('dir').disabled = false; }
+  $('dir').value = sel.dir;
+  const canMe = !!shapeOf(r) && 'geolocation' in navigator;
+  if (!canMe) sel.useMe = false;
+  if (sel.stop >= r.stops.length) sel.stop = 0;
+  $('mystop').innerHTML = (canMe ? `<option value="me">${esc(sel.useMe && me ? '📍 ' + r.stops[sel.stop] : t('myLoc'))}</option>` : '') + r.stops.map((s,i)=>`<option value="${i}">${esc(s)}</option>`).join('');
+  if (sel.useMe && locWatch === null) setTimeout(() => findMe(true), 0);
+  if (sel.stop >= r.stops.length) sel.stop = 0;
+  $('mystop').value = sel.useMe ? 'me' : String(sel.stop);
+  // every stop is a possible destination, both ways: stops ahead go one way, stops behind go back the other way
+  const ahead = r.stops.map((_,i)=>i).filter(i => i > sel.stop), behind = r.stops.map((_,i)=>i).filter(i => i < sel.stop).reverse();
+  if (!r.circle) { if (sel.dir === 'out' && !ahead.length && behind.length) sel.dir = 'in'; else if (sel.dir === 'in' && !behind.length && ahead.length) sel.dir = 'out'; $('dir').value = sel.dir; }
+  const order = sel.dir === 'out' ? ahead : behind;
+  if (r.circle) { if (!ahead.includes(sel.dest)) sel.dest = ahead.length ? ahead[ahead.length-1] : -1; }
+  else if (!order.includes(sel.dest)) sel.dest = order.length ? order[order.length-1] : (sel.dir === 'out' ? (behind[behind.length-1] ?? -1) : (ahead[ahead.length-1] ?? -1));
+  const grp = (list, d) => list.length ? `<optgroup label="${esc(t('towards', {stop: shortName(d === 'out' ? last : first)}))}">` + list.map(i => `<option value="${i}">${esc(r.stops[i])}</option>`).join('') + `</optgroup>` : '';
+  const groups = r.circle ? grp(ahead, 'out') : (sel.dir === 'out' ? grp(ahead, 'out') + grp(behind, 'in') : grp(behind, 'in') + grp(ahead, 'out'));
+  $('dest').innerHTML = groups || `<option value="-1">${esc(t('pickDest'))}</option>`;
+  $('dest').value = String(sel.dest);
+  renderTrip();
+  $('code').textContent = r.code;
+  renderStrip(); renderSign();
+}
+
+const NEED = window.CR_TEST ? 1 : 3, CONFIRM = window.CR_TEST ? 2 : 6, CLUSTER = 10*60000;
+function rawSightings(){
+  const r = route(); if (!r) return [];
+  const now = Date.now();
+  return ((live[r.id] && live[r.id].sightings) || []).filter(s => s.dir === sel.dir && now - s.at < WINDOW && s.stop >= 0 && s.stop < r.stops.length);
+}
+// Group reports at the same stop that fall within 10 minutes of the newest one, and count different people
+function clusters(){
+  const by = {};
+  rawSightings().forEach(s => (by[s.stop] = by[s.stop] || []).push(s));
+  return Object.keys(by).map(k => {
+    const list = by[k].sort((a,b) => b.at - a.at), top = list[0].at, people = new Set();
+    list.filter(s => top - s.at <= CLUSTER).forEach((s, i) => people.add(s.by || ('anon' + i + s.at)));
+    return {stop: Number(k), dir: sel.dir, at: top, n: people.size, confirmed: people.size >= CONFIRM};
+  });
+}
+function sightings(){ return clusters().filter(c => c.n >= NEED); }
+function pendingAt(stop){ const now = Date.now(), c = clusters().find(c => c.stop === stop && c.n < NEED && now - c.at < CLUSTER); return c ? c.n : 0; }
+const level = c => t(c.confirmed ? 'confirmedBy' : 'reportedBy', {n: c.n});
+
+function renderStrip(){
+  renderMap();
+  const r = route(); if (!r) return;
+  const sg = sightings(), latestAt = {}, lvl = {};
+  sg.forEach(s => { if (!latestAt[s.stop] || s.at > latestAt[s.stop]) { latestAt[s.stop] = s.at; lvl[s.stop] = level(s); } });
+  let idx = r.stops.map((_,i)=>i); if (sel.dir === 'in') idx.reverse();
+  const now = Date.now();
+  $('strip').innerHTML = idx.map(i => {
+    const seen = latestAt[i] && now - latestAt[i] < 20*60000;
+    return `<li class="stop${i===sel.stop?' mine':''}"><span class="dot"><i></i>${seen?BUS:''}</span>
+      <span class="nm">${esc(r.stops[i])}${i===sel.stop?' '+esc(t('myStopTag')):''}${latestAt[i]?`<span class="seen">${esc(t('busSeen',{ago:ago(now-latestAt[i])}))} · ${esc(lvl[i])}</span>`:(pendingAt(i)?`<span class="pend">${esc(t('pending',{n:pendingAt(i)}))}</span>`:'')}</span>
+      <button class="here" data-stop="${i}">${esc(t('busHere'))}</button>${timesHtml(r,i)}</li>`;
+  }).join('');
+}
+
+const toMin = t => { const m=/^(\d{1,2}):(\d{2})$/.exec(t||''); return m ? Number(m[1])*60+Number(m[2]) : null; };
+const fmt = m0 => { const m = ((Math.round(m0) % 1440) + 1440) % 1440; return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+const openStops = new Set();
+function off(r, i, dir){
+  if (r.offsets && r.offsets.length === r.stops.length) { const tot = r.offsets[r.offsets.length-1]; return dir === 'out' ? r.offsets[i] : tot - r.offsets[i]; }
+  return (dir === 'out' ? i : r.stops.length - 1 - i) * r.minsPerStop;
+}
+function stopTimes(r, i){
+  if (r.departures) {
+    const deps = ((r.departures[sel.dir] || {})[day] || []).map(toMin).filter(x => x !== null).sort((a,b)=>a-b);
+    return deps.map(t => t + off(r, i, sel.dir));
+  }
+  const a = toMin(r.firstBus), b = toMin(r.lastBus), every = Number(r.everyMins);
+  if (a === null || b === null || !every || b < a) return [];
+  const o = off(r, i, sel.dir), out = [];
+  for (let t = a; t <= b && out.length < 200; t += every) out.push(t + o);
+  return out;
+}
+function nowMin(){ const d = new Date(); return d.getHours()*60 + d.getMinutes(); }
+function timesHtml(r, i){
+  const ts = stopTimes(r, i);
+  if (!ts.length) return `<p class="times fine" style="margin-top:0">${esc(t('noDayTimetable'))} (${esc(dayName(day))})</p>`;
+  const n = nowMin(), nextIdx = ts.findIndex(t => t >= n);
+  const isToday = day === today();
+  const label = esc(!isToday ? t('timesCount',{day:dayName(day),n:ts.length}) : nextIdx >= 0 ? t('schedNext',{t:fmt(ts[nextIdx])}) : t('schedNone'));
+  return `<details class="times" data-times="${i}"${openStops.has(i)?' open':''}><summary>${label}</summary><ul>${ts.map((t,k)=>`<li class="${!isToday?'':k===nextIdx?'next':t<n?'past':''}">${fmt(t)}</li>`).join('')}</ul></details>`;
+}
+
+const COAST = [[-29.60,31.16],[-29.66,31.125],[-29.72,31.095],[-29.76,31.075],[-29.80,31.055],[-29.815,31.047],[-29.835,31.041],[-29.850,31.038],[-29.862,31.042],[-29.869,31.047],[-29.872,31.051],[-29.877,31.057],[-29.888,31.063],[-29.903,31.060],[-29.922,31.044],[-29.946,31.019],[-29.972,30.985],[-30.000,30.955],[-30.06,30.915]];
+const BAY = [[-29.872,31.048],[-29.868,31.036],[-29.866,31.025],[-29.871,31.013],[-29.884,31.005],[-29.896,31.011],[-29.895,31.030],[-29.887,31.046],[-29.878,31.055]];
+const RIVER = [[-29.807,31.046],[-29.810,31.030],[-29.808,31.016],[-29.815,31.000],[-29.818,30.984],[-29.815,30.965],[-29.826,30.940],[-29.835,30.915]];
+const ROADS = [
+  {n:'N2', w:5, p:[[-30.02,30.89],[-29.985,30.912],[-29.955,30.932],[-29.925,30.950],[-29.895,30.962],[-29.866,30.960],[-29.843,30.958],[-29.815,30.966],[-29.790,30.985],[-29.768,31.006],[-29.745,31.030],[-29.715,31.062],[-29.68,31.09]]},
+  {n:'N3', w:5, p:[[-29.815,30.84],[-29.822,30.865],[-29.830,30.895],[-29.835,30.91],[-29.840,30.930],[-29.843,30.958],[-29.848,30.985],[-29.852,31.003],[-29.855,31.014]]},
+  {n:'M4', w:4, p:[[-29.852,31.030],[-29.828,31.035],[-29.806,31.040],[-29.780,31.051],[-29.750,31.066],[-29.72,31.085]]},
+  {n:'M4', w:4, p:[[-29.868,31.004],[-29.893,30.990],[-29.928,30.975],[-29.958,30.952],[-29.985,30.935]]},
+  {n:'',   w:3, p:[[-29.822,31.020],[-29.795,31.021],[-29.770,31.012],[-29.748,30.995]]},
+  {n:'',   w:3, p:[[-29.850,31.020],[-29.858,31.026],[-29.866,31.038]]}];
+const PLACES = [['Umlazi',-29.972,30.872],['KwaMashu',-29.738,30.958],['Newlands',-29.778,30.952],['Durban North',-29.785,31.038],['Morningside',-29.828,31.008],['Berea',-29.848,30.992],['City Centre',-29.860,31.012],['Point',-29.872,31.040],['Bluff',-29.918,31.030],['Merebank',-29.950,30.962],['Isipingo',-29.995,30.930],['Umgeni River',-29.811,30.985],['Pinetown',-29.808,30.862],['Westville',-29.838,30.925],['Mayville',-29.852,30.978]];
+function shapeOf(r){ return Array.isArray(r.shape) && r.shape.length > 1 ? r.shape.filter(p => Array.isArray(p) && p.length >= 3).map(p => p.map(Number)) : null; }
+function posAt(shape, o){
+  if (o <= shape[0][2]) return shape[0];
+  for (let k = 1; k < shape.length; k++) { const a = shape[k-1], b = shape[k];
+    if (o <= b[2]) { const t = b[2] === a[2] ? 0 : (o - a[2]) / (b[2] - a[2]); return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t]; } }
+  return shape[shape.length-1];
+}
+function renderMap(){
+  const r = route(), sh = r && shapeOf(r), svg = $('map');
+  $('mapBox').hidden = !sh; if (!sh) return;
+  const W = svg.clientWidth || 360, H = svg.clientHeight || 200, pad = 30;
+  let lat0 = Infinity, lat1 = -Infinity, lng0 = Infinity, lng1 = -Infinity;
+  sh.forEach(([a,b]) => { lat0 = Math.min(lat0,a); lat1 = Math.max(lat1,a); lng0 = Math.min(lng0,b); lng1 = Math.max(lng1,b); });
+  const meNear = me && me[0] > lat0 - 0.03 && me[0] < lat1 + 0.03 && me[1] > lng0 - 0.03 && me[1] < lng1 + 0.03;
+  if (meNear) { lat0 = Math.min(lat0, me[0]); lat1 = Math.max(lat1, me[0]); lng0 = Math.min(lng0, me[1]); lng1 = Math.max(lng1, me[1]); }
+  const cos = Math.cos(29.85*Math.PI/180), spanX = Math.max((lng1-lng0)*cos*1.15, 0.022), spanY = Math.max((lat1-lat0)*1.15, 0.022);
+  const k = Math.min((W-2*pad)/spanX, (H-2*pad)/spanY), cx = (lng0+lng1)/2, cy = (lat0+lat1)/2;
+  const P = (a,b) => [W/2 + (b-cx)*cos*k, H/2 - (a-cy)*k];
+  const line = pts => pts.map(q => P(q[0],q[1]).map(v=>v.toFixed(1)).join(',')).join(' ');
+  const cp = COAST.map(q => P(q[0],q[1]));
+  const sea = cp.map(q=>q.join(',')).join(' ') + ` ${cp[cp.length-1][0]+3000},${cp[cp.length-1][1]} ${cp[0][0]+3000},${cp[0][1]}`;
+  let out = `<polygon points="${sea}" style="fill:var(--water)"/><polygon points="${line(BAY)}" style="fill:var(--water)"/>`;
+  out += `<polyline points="${line(RIVER)}" fill="none" style="stroke:var(--water)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  ROADS.forEach(rd => { out += `<polyline points="${line(rd.p)}" fill="none" style="stroke:var(--roadedge)" stroke-width="${rd.w+2.5}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  ROADS.forEach(rd => { out += `<polyline points="${line(rd.p)}" fill="none" style="stroke:var(--road)" stroke-width="${rd.w}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  const boxes = [], hit = (b, hardOnly) => b.x < 2 || b.y < 2 || b.x + b.w > W - 2 || b.y + b.h > H - 2 || boxes.some(o => (!hardOnly || o.hard) && b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h);
+  const take = (b, hardOnly) => { if (hit(b, hardOnly)) return false; boxes.push({...b, hard:true}); return true; };
+  const tw = (t, fs) => t.length * fs * 0.56;
+  // the route and its stops are obstacles for every label
+  const pts = r.stops.map((_, i) => P(...posAt(sh, off(r, i, 'out'))));
+  const shp = sh.map(q => P(q[0], q[1]));
+  for (let k = 1; k < shp.length; k++) { const [x0,y0] = shp[k-1], [x1,y1] = shp[k], n = Math.max(1, Math.ceil(Math.hypot(x1-x0, y1-y0) / 8));
+    for (let s = 0; s <= n; s++) { const x = x0 + (x1-x0)*s/n, y = y0 + (y1-y0)*s/n; boxes.push({x:x-5, y:y-5, w:10, h:10}); } }
+  const now = Date.now(), latest = {};
+  sightings().forEach(s => { if (now - s.at < 20*60000 && (!latest[s.stop] || s.at > latest[s.stop])) latest[s.stop] = s.at; });
+  Object.keys(latest).forEach(i => { const [x,y] = pts[i]; boxes.push({x:x-15, y:y-36, w:30, h:30, hard:true}); });
+  const mineP = pts[sel.stop]; if (mineP) boxes.push({x:mineP[0]-11, y:mineP[1]-11, w:22, h:22, hard:true});
+  // stop labels first (your stop, then the ends), trying four spots around each
+  const last = r.stops.length - 1, loop = Math.abs(sh[0][0]-sh[sh.length-1][0]) + Math.abs(sh[0][1]-sh[sh.length-1][1]) < 0.002;
+  const want = [sel.stop]; if (sel.dest >= 0 && sel.dest < r.stops.length) want.push(sel.dest); want.push(0); if (!loop) want.push(last);
+  let labels = '', hits = '';
+  [...new Set(want)].forEach(i => { if (!pts[i]) return;
+    const [x,y] = pts[i], lbl = i === sel.stop ? r.stops[i] + ' ' + t('myStopTag') : r.stops[i], w = tw(lbl, 12.5), hgt = 16;
+    const spots = [[x - w/2, y - 30], [x - w/2, y + 12], [x + 13, y - 8], [x - 13 - w, y - 8], [x + 10, y - 26], [x - 10 - w, y + 8], [x + 18, y + 6], [x - 18 - w, y - 22], [x - w/2, y - 46], [x - w/2, y + 28], [x + 16, y + 14], [x - 16 - w, y + 14], [x + 16, y - 30], [x - 16 - w, y - 30], [x - w/2, y + 44], [x - w/2, y - 62]];
+    let done = false;
+    const put = (bx, by) => { done = true; labels += `<text x="${bx.toFixed(1)}" y="${(by+12.5).toFixed(1)}" font-size="12.5" font-weight="${i===sel.stop?700:600}" fill="currentColor" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${esc(lbl)}</text>`; };
+    for (const [bx,by] of spots) { if (take({x:bx, y:by, w, h:hgt})) { put(bx, by); break; } }
+    if (!done && (i === sel.stop || i === sel.dest)) for (const [bx,by] of spots) { if (take({x:bx, y:by, w, h:hgt}, true)) { put(bx, by); break; } }
+  });
+  // road shields, then area names, only where there is room
+  let back = '';
+  ROADS.forEach(rd => { if (!rd.n) return;
+    for (const frac of [0.5, 0.3, 0.7, 0.15, 0.85]) { const q = rd.p[Math.floor((rd.p.length-1)*frac)], [x,y] = P(q[0],q[1]);
+      if (take({x:x-13, y:y-9, w:26, h:18})) { back += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="-12" y="-8" width="24" height="16" rx="4" fill="#2f6f3e"/><text y="4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${rd.n}</text></g>`; break; } } });
+  PLACES.forEach(([n,a,b]) => { const [x,y] = P(a,b), w = tw(n, 11);
+    if (take({x:x-w/2, y:y-11, w, h:14})) back += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".5" font-style="italic">${esc(n)}</text>`; });
+  if (take({x:W-90, y:H-24, w:86, h:16})) back += `<text x="${W-8}" y="${H-11}" text-anchor="end" font-size="11" fill="currentColor" opacity=".5" font-style="italic">Indian Ocean</text>`;
+  out += back;
+  routes.forEach(o => { const s = shapeOf(o); if (s && o.id !== r.id) out += `<polyline points="${line(s)}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  out += `<polyline points="${line(sh)}" fill="none" stroke="var(--sea)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  pts.forEach(([x,y], i) => { const mine = i === sel.stop;
+    if (i === sel.dest && !mine) out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+    if (i === selStopMark && !$('mpop').hidden) out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="none" stroke="#1a73e8" stroke-width="3"/>`;
+    hits += `<circle class="hit" data-stop="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="transparent"/>`;
+    out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${mine?9:4.5}" fill="${mine?'#ff5a3c':'var(--bg)'}" stroke="${mine?'#fff':'var(--sea)'}" stroke-width="${mine?3:2.5}"/>`; });
+  Object.keys(latest).forEach(i => { const [x,y] = pts[i];
+    out += `<g transform="translate(${(x-14).toFixed(1)},${(y-34).toFixed(1)})"><rect width="28" height="20" rx="5" fill="#06333a" stroke="#fff" stroke-width="1.5"/><rect x="4" y="4" width="8" height="6" rx="1" fill="#fff"/><rect x="16" y="4" width="8" height="6" rx="1" fill="#fff"/><circle cx="8" cy="21" r="3" fill="#ff5a3c"/><circle cx="20" cy="21" r="3" fill="#ff5a3c"/></g>`; });
+  if (meNear) { const [mx, my] = P(me[0], me[1]);
+    out += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="13" fill="#1a73e8" fill-opacity=".18"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="#1a73e8" stroke="#fff" stroke-width="3"/>`;
+    if (take({x: mx + 10, y: my - 8, w: 40, h: 16}, true)) labels += `<text x="${(mx + 12).toFixed(1)}" y="${(my + 4).toFixed(1)}" font-size="12.5" font-weight="700" fill="#1a73e8" stroke="var(--bg)" stroke-width="4" paint-order="stroke">${esc(t('youTag'))}</text>`; }
+  out += labels + hits;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = out;
+}
+const mapRO = new ResizeObserver(() => renderMap()); mapRO.observe($('map'));
+
+function kmBetween(sh, a, b){
+  const lo = Math.min(a,b), hi = Math.max(a,b), n = 24; let d = 0, prev = posAt(sh, lo);
+  for (let k = 1; k <= n; k++) { const q = posAt(sh, lo + (hi-lo)*k/n);
+    const dLat = (q[0]-prev[0])*Math.PI/180, dLng = (q[1]-prev[1])*Math.PI/180, m = Math.cos(q[0]*Math.PI/180);
+    d += 6371 * 2 * Math.asin(Math.sqrt(Math.sin(dLat/2)**2 + m*m*Math.sin(dLng/2)**2)); prev = q; }
+  return d;
+}
+function viaOf(r, dir, max){
+  const n = r.stops.length; if (n < 3) return [];
+  const tot = off(r, n - 1, 'out') || 1, fr = max === 2 ? [0.4, 0.75] : Array.from({length: max}, (_, k) => (k + 1) / (max + 1));
+  const pick = [];
+  fr.forEach(f => {
+    let best = -1, bd = 1e9;
+    for (let i = 1; i < n - 1; i++) { const d = Math.abs(off(r, i, 'out') / tot - f); if (d < bd && !pick.includes(i)) { bd = d; best = i; } }
+    if (best > 0) pick.push(best);
+  });
+  pick.sort((a, b) => a - b);
+  if (dir === 'in') pick.reverse();
+  return pick.map(i => r.stops[i]);
+}
+const CBD_CITY = new Set(["Pine Street Rank", "Transfer Station", "Pine St / Smith St", "Durban Central", "Dr Yusuf Dadoo St/Dr A.B. Xuma St (Durban Central)", "Dr A.B. Xuma St/Joe Slovo St (Durban Central)", "Dr A.B. Xuma St/Soldiers Way (Durban Central)", "Monty Naicker Rd Terminal", "West Street Rank (City)", "West St / Aliwal St", "West St", "Grey St (Dr Yusuf Dadoo St)", "Victoria Bus Rank", "Victoria Bus Rank (back)", "West St / Warwick Ave", "Market Rd Bus Station", "Market Rd T/Point", "Market Rd / Warwick Ave", "Warwick Ave", "Warwick Ave / Cannongate Rd", "Warwick Ave / Moore Rd", "Soldiers Way Rank", "Durban Bus Terminal", "Durban Station", "Albert Park", "Albert Park (back)", "Victoria Embankment / Russell St", "Dr Yusuf Dadoo St/Fountain Ln (Greyville)", "Dr Yusuf Dadoo St/Short St (Durban Central)", "Dr Yusuf Dadoo St/Bond St (Durban Central)", "Dr Yusuf Dadoo St/Denis Hurley St (Durban Central)", "Carlisle St/Cross St (Greyville)", "M L Sultan Rd (Greyville)", "Charlotte Maxeke St/Cross St (Greyville)", "Bram Fischer Rd/Wyatt Rd (Old Fort)", "Umgeni Rd/Newmarket St (Old Fort)", "Umgeni Rd (Old Fort)", "Umgeni Rd / Old Fort Rd"]), CBD_POINT = new Set(["Point (Water Works)", "Point Terminus (Mahatma Gandhi Rd)", "Point (Mahatma Gandhi Rd)", "Point", "uShaka Marine World", "South Beach", "Brickhill Rd", "NMR Ave / Somtseu Rd", "Argyle Rd / Brickhill Rd", "Somtseu", "Stanger St"]);
+const cbdName = s => /Durban CBD/.test(s) ? s : CBD_CITY.has(s) ? s + ' · City (Durban CBD)' : CBD_POINT.has(s) ? s + (s.startsWith('Point') ? ' · Durban CBD' : ' · Point, Durban CBD') : s;
+const shortName = s => s.replace(/\s*\([^)]*\)/g, '').trim();
+function nextAtStop(r, i, dir){
+  const kd = sel.dir, kday = day; sel.dir = dir;
+  try {
+    day = today(); const now = nowMin();
+    const nx = stopTimes(r, i).find(x => x >= now);
+    if (nx !== undefined) return {wait: nx - now, t: nx, name: null};
+    const nd = nextDayFirst(r, i);
+    return nd ? {wait: 1e6 + nd.t, t: nd.t, name: nd.name} : null;
+  } finally { sel.dir = kd; day = kday; }
+}
+function geoKm(a, b){ const dLa = (b[0]-a[0])*Math.PI/180, dLo = (b[1]-a[1])*Math.PI/180, m = Math.cos(a[0]*Math.PI/180); return 12742*Math.asin(Math.sqrt(Math.sin(dLa/2)**2 + m*m*Math.sin(dLo/2)**2)); }
+let altList = [], altAll = [];
+function renderAlts(){
+  const box = $('alts'), wrap = $('altsBox'), r = route(); altList = []; altAll = [];
+  const sh = r && shapeOf(r);
+  if (!r || !sh || sel.dest < 0 || sel.dest >= r.stops.length) { wrap.hidden = true; return; }
+  const A = posAt(sh, off(r, sel.stop, 'out')), B = posAt(sh, off(r, sel.dest, 'out'));
+  routes.forEach(r2 => {
+    if (r2.id === r.id) return;
+    const s2 = shapeOf(r2); if (!s2) return;
+    const P = r2.stops.map((_, i) => posAt(s2, off(r2, i, 'out')));
+    let ia = -1, da = 1e9, ib = -1, db = 1e9;
+    P.forEach((p, i) => { const x = geoKm(A, p), y = geoKm(B, p); if (x < da) { da = x; ia = i; } if (y < db) { db = y; ib = i; } });
+    if (da > 0.8 || db > 0.8 || ia === ib) return;
+    const dir = r2.circle ? 'out' : (ib > ia ? 'out' : 'in');
+    if (r2.circle && ib < ia) return;
+    const nx = nextAtStop(r2, ia, dir); if (!nx) return;
+    altList.push({r: r2, i: ia, j: ib, dir, da, nx, ride: Math.max(1, Math.round(Math.abs(off(r2, ib, dir) - off(r2, ia, dir))))});
+  });
+  altList.sort((a, b) => (a.nx.wait + a.ride) - (b.nx.wait + b.ride));
+  altAll = altList.slice();
+  altList = altList.slice(0, 5);
+  if (!altList.length) { wrap.hidden = true; return; }
+  $('altsSum').textContent = t('otherWays') + ' (' + altList.length + ')';
+  box.innerHTML = altList.map((x, k) => {
+    const mid = []; for (let q = Math.min(x.i, x.j) + 1; q < Math.max(x.i, x.j); q++) mid.push(q); if (x.dir === 'in') mid.reverse(); const v = (mid.length <= 2 ? mid : [mid[Math.floor(mid.length/3)], mid[Math.floor(2*mid.length/3)]]).map(q => shortName(x.r.stops[q])), wk = Math.max(1, Math.round(x.da * 1000 / 80));
+    const from = x.da < 0.15 ? t('altSame', {stop: x.r.stops[x.i]}) : t('altFrom', {stop: x.r.stops[x.i], min: wk});
+    const when = x.nx.name ? `${fmt(x.nx.t)}<small>${esc(x.nx.name)}</small>` : `${fmt(x.nx.t)}<small>${esc(x.nx.wait <= 1 ? t('dueNow') : x.nx.wait < 60 ? t('inMin', {n: x.nx.wait}) : t('inHour', {h: Math.floor(x.nx.wait/60), m: x.nx.wait % 60}))}</small>`;
+    return `<button class="alt" data-k="${k}"><span class="rc">${esc(x.r.code)}</span><span class="at"><b>${esc(x.r.name)}</b>${v.length ? `<span>${esc(t('goesVia', {list: v.join(', ')}))}</span>` : ''}<span>${esc(from)} · ${esc(t('rideAbout', {min: x.ride}))}</span></span><span class="aw">${when}</span></button>`;
+  }).join('');
+  wrap.hidden = false;
+}
+function renderVia(){
+  const r = route(), box = $('routeMore');
+  if (!r) { box.hidden = true; return; }
+  const v = viaOf(r, sel.dir, 4).map(shortName);
+  $('viaLine').textContent = v.length ? t('goesVia', {list: v.join(' → ')}) : '';
+  $('noteFull').textContent = r.note || '';
+  box.hidden = !v.length && !r.note;
+}
+function renderTrip(){
+  renderVia(); renderAlts();
+  const r = route(), box = $('trip');
+  if (!r || sel.dest < 0 || sel.dest >= r.stops.length) { box.hidden = true; return; }
+  const oa = off(r, sel.stop, sel.dir), ob = off(r, sel.dest, sel.dir), mins = Math.max(1, Math.round(Math.abs(ob - oa)));
+  const sh = shapeOf(r);
+  if (sh) { const km = kmBetween(sh, off(r, sel.stop, 'out'), off(r, sel.dest, 'out')); $('tripDist').textContent = t('distAbout', {km: km < 10 ? km.toFixed(1).replace('.', ',') : Math.round(km), stop: r.stops[sel.dest]}); }
+  else $('tripDist').textContent = r.stops[sel.dest];
+  $('tripTime').textContent = t('rideAbout', {min: mins});
+  box.hidden = false;
+}
+
+let selStopMark = -1;
+function showStopPop(i, px, py){
+  const r = route(); if (!r) return;
+  const pop = $('mpop'), wrap = pop.parentElement, W = wrap.clientWidth, H = wrap.clientHeight;
+  const ts = timesOn(r, i, today()), n = nowMin(), up = ts.filter(x => x >= n).slice(0, 5);
+  const towards = r.circle ? t('circle') : t('towards', {stop: sel.dir === 'out' ? r.stops[r.stops.length-1] : r.stops[0]});
+  pop.innerHTML = `<button class="x" aria-label="${esc(t('close'))}">×</button><b>${esc(r.stops[i])}</b><div class="rt">${esc(r.code)} · ${esc(towards)}</div>` +
+    `<div class="lbl">${esc(t('nextBuses'))}</div><div class="tt">${up.length ? up.map((x, k) => `<span class="${k ? '' : 'next'}">${fmt(x)}</span>`).join('') : `<em>${esc(ts.length ? t('schedNone') : t('noTimesToday'))}</em>`}</div>` +
+    (i === sel.stop ? '' : `<button class="set" data-set="${i}">${esc(t('setMyStop'))}</button>`);
+  pop.hidden = false;
+  selStopMark = i; renderMap();
+  pop.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+
+let me = null, meAcc = 0, locWatch = null, locPick = false, locRoute = false;
+function stopPositions(){
+  const out = [];
+  routes.forEach(r => { const sh = shapeOf(r); if (!sh) return; r.stops.forEach((name, i) => out.push({r, i, name, pos: posAt(sh, off(r, i, 'out'))})); });
+  return out;
+}
+function kmTo(a, b){ const dLa = (b[0]-a[0])*Math.PI/180, dLo = (b[1]-a[1])*Math.PI/180, m = Math.cos(a[0]*Math.PI/180); return 12742*Math.asin(Math.sqrt(Math.sin(dLa/2)**2 + m*m*Math.sin(dLo/2)**2)); }
+const distTxt = k => k < 1 ? Math.max(10, Math.round(k*100)*10) + ' m' : k.toFixed(1).replace('.', ',') + ' km';
+function onLoc(p){
+  me = [p.coords.latitude, p.coords.longitude]; meAcc = p.coords.accuracy || 0;
+  if (sel.useMe && !locPick) nearestOnRoute();
+  if (locPick) {
+    locPick = false;
+    const all = stopPositions().map(s => ({s, d: kmTo(me, s.pos)})).sort((a, b) => a.d - b.d);
+    const best = all[0];
+    if (!best) return;
+    if (best.d > 15) { $('near').hidden = true; $('locMsg').textContent = t('locFar', {stop: best.s.name, dist: distTxt(best.d)}); $('locMsg').hidden = false; }
+    else {
+      $('locMsg').hidden = true;
+      const list = buildNear();
+      if (list.length) pickNear(list[0]); else renderNear();
+    }
+  } else if (!$('near').hidden) renderNear();
+  renderMap();
+}
+function onLocErr(e){ if (me && !(e && e.code === 1) && !locPick && !locRoute) return; locPick = false; locRoute = false; if (sel.useMe) { sel.useMe = false; saveSel(); renderRoutes(); } $('locMsg').textContent = e && e.code === 1 ? t('locBlocked') : t('locFail'); $('locMsg').hidden = false; }
+function findMe(routeOnly){
+  if (!('geolocation' in navigator)) { onLocErr({}); return; }
+  locPick = !routeOnly; locRoute = !!routeOnly; $('locMsg').textContent = t('locFinding'); $('locMsg').hidden = false;
+  if (locWatch === null) locWatch = navigator.geolocation.watchPosition(onLoc, onLocErr, {enableHighAccuracy: true, maximumAge: 10000, timeout: 20000});
+  else navigator.geolocation.getCurrentPosition(onLoc, onLocErr, {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
+}
+
+function nearestOnRoute(){
+  const r = route(), sh = r && shapeOf(r);
+  if (!sh || !me) return;
+  let bi = -1, bd = 1e9;
+  r.stops.forEach((n, i) => { const d = kmTo(me, posAt(sh, off(r, i, 'out'))); if (d < bd) { bd = d; bi = i; } });
+  const first = locRoute; locRoute = false;
+  if (bd > 15) { sel.useMe = false; saveSel(); renderRoutes(); $('locMsg').textContent = t('locFar', {stop: r.stops[bi], dist: distTxt(bd)}); $('locMsg').hidden = false; return; }
+  const changed = bi !== sel.stop;
+  sel.stop = bi;
+  if (!r.circle && bi === r.stops.length - 1) sel.dir = 'in'; else if (!r.circle && bi === 0) sel.dir = 'out';
+  saveSel();
+  if ($('near').hidden) { $('locMsg').textContent = t('nearestFound', {stop: r.stops[bi], dist: distTxt(bd), min: Math.max(1, Math.round(bd*1000/80))}); $('locMsg').hidden = false; }
+  if (changed || first) { renderRoutes(); startSearch(); }
+}
+function nextAt(r, i, dir){
+  const kd = sel.dir, kday = day; sel.dir = dir;
+  try {
+    day = today(); const now = nowMin();
+    const n = stopTimes(r, i).find(x => x >= now - 15);
+    if (n !== undefined) return {wait: n - now, t: n, name: null, late: n < now};
+    const nd = nextDayFirst(r, i);
+    return nd ? {wait: 1e6 + nd.t, t: nd.t, name: nd.name} : null;
+  } finally { sel.dir = kd; day = kday; }
+}
+let nearList = [];
+function buildNear(){
+  if (!me) return [];
+  const rows = [];
+  routes.forEach(r => {
+    const sh = shapeOf(r); if (!sh) return;
+    let bi = -1, bd = 1e9;
+    r.stops.forEach((n, i) => { const d = kmTo(me, posAt(sh, off(r, i, 'out'))); if (d < bd) { bd = d; bi = i; } });
+    const dirs = r.circle ? ['out'] : ['out', 'in'].filter(d => d === 'out' ? bi < r.stops.length - 1 : bi > 0);
+    dirs.forEach(dir => {
+      const nx = nextAt(r, bi, dir); if (!nx) return;
+      rows.push({r, i: bi, dir, d: bd, nx, walk: Math.max(1, Math.round(bd*1000/80))});
+    });
+  });
+  let close = rows.filter(x => x.d <= 2);
+  if (!close.length) close = rows.sort((a, b) => a.d - b.d).slice(0, 6);
+  // a bus you can still walk to comes first, then the soonest
+  close.sort((a, b) => ((!a.nx.late && a.nx.wait < a.walk) - (!b.nx.late && b.nx.wait < b.walk)) || (a.nx.wait - b.nx.wait) || (a.d - b.d));
+  // show both ways from where you are: buses into town and buses going back out (KwaMashu, Inanda, Umlazi...)
+  const toTown = x => !x.r.circle && (x.dir === 'out' ? x.r.stops.slice(x.i + 1) : x.r.stops.slice(0, x.i)).some(n => /Durban CBD/.test(n));
+  const a = close.filter(toTown).slice(0, 4), b = close.filter(x => !toTown(x)).slice(0, 4);
+  a.forEach(x => x.grp = 'town'); b.forEach(x => x.grp = 'away');
+  return a.concat(b);
+}
+function renderNear(){
+  nearList = buildNear();
+  const box = $('near');
+  if (!me) { box.hidden = true; return; }
+  if (!nearList.length) { box.innerHTML = `<h3>${esc(t('nearTitle'))}</h3><p class="fine">${esc(t('nearNone'))}</p>`; box.hidden = false; return; }
+  let lastGrp = '';
+  box.innerHTML = `<h3>${esc(t('nearTitle'))}</h3>` + nearList.map((x, k) => {
+    const head = x.grp !== lastGrp ? `<p class="ngh">${esc(t(x.grp === 'town' ? 'nearToTown' : 'nearAway'))}</p>` : ''; lastGrp = x.grp;
+    const r = x.r, to = r.circle ? t('circle') : t('towards', {stop: x.dir === 'out' ? r.stops[r.stops.length-1] : r.stops[0]});
+    const when = x.nx.name ? `${fmt(x.nx.t)}<small>${esc(x.nx.name)}</small>` : `${fmt(x.nx.t)}<small>${esc(x.nx.late ? t('mayStillShort') : x.nx.wait <= 0 ? t('dueNow') : (x.nx.wait >= 60 ? t('inHour', {h: Math.floor(x.nx.wait/60), m: x.nx.wait % 60}) : t('inMin', {n: x.nx.wait})))}</small>`;
+    const on = sel.route === r.id && sel.stop === x.i && sel.dir === x.dir;
+    return head + `<button class="nb" data-k="${k}" aria-pressed="${on}"><span class="rc">${esc(r.code)}</span><span class="nt"><b>${esc(r.stops[x.i])}</b><span>${esc(to)}</span><span>${esc(t('nearWalk', {dist: distTxt(x.d), min: x.walk}))}</span></span><span class="nw">${when}</span></button>`;
+  }).join('');
+  box.hidden = false;
+}
+function pickNear(x){
+  sel.area = x.r.area; sel.route = x.r.id; sel.stop = x.i; sel.dir = x.dir; sel.dest = -1; sel.useMe = true;
+  saveSel(); renderRoutes(); renderNear(); startSearch();
+}
+function estimate(){
+  const r = route(); if (!r) return null;
+  const mps = Number(r.minsPerStop) || 3, now = Date.now(); let best = null;
+  for (const s of sightings()) {
+    const away = sel.dir === 'out' ? sel.stop - s.stop : s.stop - sel.stop;
+    if (away < 0) continue;
+    const elapsed = (now - s.at) / 60000, eta = Math.abs(off(r, sel.stop, sel.dir) - off(r, s.stop, sel.dir)) - elapsed;
+    if (eta < -mps) continue; // probably already passed
+    if (!best || eta < best.eta) best = {eta, away, s, elapsed};
+  }
+  return best;
+}
+
+function timesOn(r, i, d){ const keep = day; day = d; const ts = stopTimes(r, i); day = keep; return ts; }
+function dayOf(offset){ const d = new Date(Date.now() + offset*86400000).getDay(); return d===0?'sunday':d===6?'saturday':'weekday'; }
+function nextDayFirst(r, i){
+  for (let k = 1; k <= 7; k++) { const ts = timesOn(r, i, dayOf(k)); if (ts.length) {
+    const name = k === 1 ? t('tomorrow') : I18N[lang].days[new Date(Date.now() + k*86400000).getDay()];
+    return {t: ts[0], name}; } }
+  return null;
+}
+function timesOnDir(r, i, d, dir){ const kd = sel.dir; sel.dir = dir; try { return timesOn(r, i, d); } finally { sel.dir = kd; } }
+// Every bus at my stop that also goes where I'm going (same stop, any route), merged by time
+function mergedOn(k){
+  const r = route(), d = dayOf(k), out = [], seen = new Set();
+  const add = (x, code) => { const key = x + '|' + code; if (!seen.has(key)) { seen.add(key); out.push({t: x, code}); } };
+  timesOn(r, sel.stop, d).forEach(x => add(x, r.code));
+  altAll.filter(a => a.da <= 0.25).forEach(a => timesOnDir(a.r, a.i, d, a.dir).forEach(x => add(x, a.r.code)));
+  return out.sort((a, b) => a.t - b.t);
+}
+function dayLabel(k){ return k === 0 ? I18N[lang].days[new Date().getDay()] : k === 1 ? t('tomorrow') : I18N[lang].days[new Date(Date.now() + k*86400000).getDay()]; }
+function mergedNextDay(){
+  for (let k = 1; k <= 7; k++) { const m = mergedOn(k); if (m.length) return {t: m[0].t, code: m[0].code, name: dayLabel(k)}; }
+  return null;
+}
+function showSignTimes(r, i, fromToday){
+  const box = $('signTimes');
+  for (let k = fromToday ? 0 : 1; k <= 7; k++) {
+    const m = mergedOn(k);
+    if (!m.length) continue;
+    box.querySelector('summary').textContent = t('stopTimes', {day: dayLabel(k)});
+    box.querySelector('.tl').innerHTML = [...new Set(m.map(x => x.t))].map(x => `<span>${fmt(x)}</span>`).join('');
+    box.hidden = false; return;
+  }
+}
+function calm(top, big, note){
+  $('sign').classList.add('calm');
+  $('signTop').textContent = top; $('eta').textContent = big; $('signNote').textContent = note;
+}
+let showCountdown = false, cdTarget = null, searching = false, searchTimer = null;
+function startSearch(){
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  searching = true; clearTimeout(searchTimer);
+  const sg = $('sign'), seek = $('seek');
+  sg.classList.remove('reveal'); sg.classList.add('searching');
+  seek.hidden = false; const bus = seek.querySelector('.sbus'); bus.style.animation = 'none'; void bus.offsetWidth; bus.style.animation = '';
+  renderSign();
+  searchTimer = setTimeout(() => {
+    searching = false; seek.hidden = true; sg.classList.remove('searching');
+    void sg.offsetWidth; sg.classList.add('reveal'); renderSign();
+  }, reduce ? 600 : 2400);
+}
+function cdText(){
+  const s = Math.max(0, Math.round((cdTarget - Date.now())/1000)), hh = Math.floor(s/3600), mm = Math.floor(s%3600/60), ss = s%60;
+  const p2 = v => String(v).padStart(2,'0');
+  return hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
+}
+Object.assign(I18N.en, {mayStill: 'Bus due now: may still be coming', window: 'Expect it {a}–{b}', lateNote: 'buses can run up to 15 min late', thenNext: 'Next bus after that: {t} ({w})'});
+Object.assign(I18N.zu, {mayStill: 'Ibhasi bekufanele lifike: lisengafika', window: 'Lilindele phakathi kuka-{a} no-{b}', lateNote: 'amabhasi angephuza kuze kube yimizuzu engu-15', thenNext: 'Ibhasi elilandela lelo: {t} ({w})'});
+function renderSign(){
+  cdTarget = null;
+  if (searching) { $('sign').classList.remove('calm'); $('signTop').textContent = t('finding'); $('signNote').textContent = t('findingSub'); const r0 = route(); $('code').textContent = r0 ? r0.code : '–'; return; }
+  const r = route(); $('sign').classList.remove('calm'); $('signTimes').hidden = true;
+  if (!r) { $('eta').textContent = routes.length ? t('pickRoute') : '–'; $('signNote').textContent = routes.length ? t('chooseBus') : t('noRoutes'); $('code').textContent='–'; return; }
+  $('code').textContent = r.code;
+  const e = estimate();
+  if (!e) {
+    const mt = mergedOn(0), ts = mt.map(x => x.t), n = nowMin(), nxi = ts.findIndex(t => t >= n), nx = nxi < 0 ? undefined : ts[nxi];
+    if (nxi >= 0) $('code').textContent = mt[nxi].code;
+    // After midnight and more than an hour before the first bus: a warm "done for tonight" message
+    if (new Date().getHours() < 5 && (nx === undefined || nx - n > 60)) {
+      let when = '';
+      if (nx !== undefined) when = t('nightThisMorning', {t: fmt(nx)});
+      else { const nd = mergedNextDay(); if (nd) when = t('nightOther', {day: nd.name, t: fmt(nd.t)}); }
+      calm(t('nextBus'), t('nightBig'), (when || t('nightUnknown')) + '\n' + t('nightBye'));
+      showSignTimes(r, sel.stop, nx !== undefined);
+      return;
+    }
+    // A bus can come up to 5 min early or 10–15 min late. If one was due in the last 15 min, it may still be coming:
+    // show it first with its time window, and the next bus underneath.
+    const EARLY = 5, LATE = 15;
+    const ci = ts.findIndex(t => t >= n - LATE && t < n);
+    if (ci >= 0 && showCountdown) {
+      const ct = ts[ci], nxt = ts.find(t => t > ct && t >= n);
+      $('code').textContent = mt[ci].code;
+      $('signTop').textContent = t('mayStill');
+      $('eta').textContent = fmt(ct);
+      const nx2 = nxt === undefined ? '' : '\n' + t('thenNext', {t: fmt(nxt), w: (nxt - n <= 1 ? t('dueNow') : nxt - n < 60 ? t('inMin', {n: nxt - n}) : t('inHour', {h: Math.floor((nxt-n)/60), m: (nxt-n)%60}))});
+      $('signNote').textContent = t('window', {a: fmt(ct - EARLY), b: fmt(ct + LATE)}) + ' · ' + t('lateNote') + nx2;
+      $('signNote').style.whiteSpace = 'pre-line';
+      return;
+    }
+    $('signNote').style.whiteSpace = '';
+    if (nx !== undefined) {
+      const wait = nx - n;
+      if (wait <= 180 && showCountdown) {
+        const mid = new Date(); mid.setHours(0,0,0,0);
+        cdTarget = mid.getTime() + nx*60000;
+        $('signTop').textContent = t('cdTop');
+        $('eta').textContent = cdText();
+        $('signNote').textContent = t('cdNote', {t: fmt(nx)}) + '\n' + t('window', {a: fmt(nx - EARLY), b: fmt(nx + LATE)}); $('signNote').style.whiteSpace = 'pre-line';
+        return;
+      }
+      $('signTop').textContent = t('nextSched');
+      $('eta').textContent = fmt(nx);
+      $('signNote').style.whiteSpace = 'pre-line';
+      $('signNote').textContent = t('window', {a: fmt(nx - EARLY), b: fmt(nx + LATE)}) + '\n' + (wait <= 1 ? t('dueNow') : wait < 60 ? t('inMin', {n: wait}) : t('inHour', {h: Math.floor(wait/60), m: wait%60})) + ' · ' + t('fromTimetable');
+      return;
+    }
+    if (r.departures) {
+      const names = {weekday:'weekday', saturday:'Saturday', sunday:'Sunday'};
+      const has = ['weekday','saturday','sunday'].filter(d => ((r.departures[sel.dir] || {})[d] || []).length);
+      const nd = mergedNextDay();
+      const next = nd ? t('nextBusOn', {day: nd.name, t: fmt(nd.t)}) : '';
+      if (!ts.length) { calm(t('nextBus'), t('noTimesToday'), next || t('noTimetableDir')); showSignTimes(r, sel.stop, false); return; }
+      calm(t('nextBus'), t('noBuses'), t('lastLeft', {t: fmt(ts[ts.length - 1])}) + (next ? '\n' + next : ''));
+      showSignTimes(r, sel.stop, false);
+      return;
+    }
+    calm(t('nextBus'), t('noLive'), t('seenTap'));
+    return;
+  }
+  const where = r.stops[e.s.stop];
+  if (e.away === 0 && e.elapsed < 3) { $('eta').innerHTML = `<em>${esc(t('atStop'))}</em>`; }
+  else if (e.eta <= 1) { $('eta').innerHTML = `<em>${esc(t('dueNow'))}</em>`; }
+  else { const lo = Math.max(1, Math.round(e.eta*0.8)), hi = Math.round(e.eta*1.3)+1; $('eta').textContent = t('minRange', {a: lo, b: hi}); }
+  $('signTop').textContent = t('nextBus');
+  $('signNote').textContent = t('lastSeen', {stop: where, ago: ago(Date.now()-e.s.at), n: e.away}).replace(/\b1 stops away/, '1 stop away').replace(/ · 0 [^·]*$/, '') + ' · ' + level(e.s).replace(/\bby 1 riders\b/, 'by 1 rider');
+}
+
+async function report(stopIdx, btn){
+  const r = route(); if (!r) return;
+  if (!db) { toast(t('toastNA')); return; }
+  if (Date.now() - lastReport < 45000) { toast(t('toastWait')); return; }
+  lastReport = Date.now();
+  const cur = ((live[r.id] && live[r.id].sightings) || []).filter(s => Date.now() - s.at < 3*3600000);
+  cur.push({stop: stopIdx, dir: sel.dir, at: Date.now(), by: riderId});
+  try {
+    const label = btn ? btn.textContent : '';
+    if (btn) { btn.classList.add('sending'); btn.textContent = t('sending'); }
+    try { await Promise.all([db.collection('live').doc(r.id).set({sightings: cur.slice(-80)}), new Promise(ok => setTimeout(ok, 1300))]); }
+    finally { if (btn && btn.isConnected) { btn.classList.remove('sending'); btn.textContent = label; } }
+    toast(t('toastThanks', {stop: r.stops[stopIdx]}));
+  } catch (e) {
+    lastReport = 0;
+    toast(e && e.code === 'invalid_argument' ? t('toastAccess') : t('toastFail'));
+  }
+}
+
+function subscribeLive(){
+  if (unsubLive) return;
+  unsubLive = db.collection('live').onSnapshot(snap => {
+    live = {}; snap.docs.forEach(d => live[d.id] = d.data());
+    renderStrip(); renderSign();
+  }, () => { $('status').textContent = t('liveStopped'); });
+}
+
+function renderAdmin(){
+  $('admin').hidden = !canAdmin; if (!canAdmin) return;
+  $('adminList').innerHTML = routes.map(r => `<li><span>${esc(r.code)} · ${esc(r.name)} (${r.stops.length} stops)</span><span><button class="here" data-edit="${esc(r.id)}">Edit</button> <button class="here" data-del="${esc(r.id)}">Delete</button></span></li>`).join('') || '<li class="fine">No routes yet.</li>';
+}
+function fillForm(r){ $('fId').value=r?r.id:''; $('fArea').value=r?r.area:''; $('fCode').value=r?r.code:''; $('fName').value=r?r.name:''; $('fStops').value=r?r.stops.join('\n'):''; $('fMins').value=r?r.minsPerStop:3; $('fFirst').value=r?r.firstBus:'05:30'; $('fLast').value=r?r.lastBus:'21:00'; $('fEvery').value=r&&r.everyMins?r.everyMins:30; }
+
+$('routes').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.route=b.dataset.id; const rr = routes.find(x => x.id === sel.route); sel.stop = rr ? areaStop(rr, sel.area) : 0; if (rr) sel.dir = areaDir(rr, sel.stop); sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
+$('areas').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.area=b.dataset.area; sel.route=null; sel.stop=0; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
+$('day').addEventListener('change', e => { day=e.target.value; renderStrip(); });
+$('dir').addEventListener('change', e => { sel.dir=e.target.value; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
+$('mystop').addEventListener('change', e => { if (e.target.value === 'me') { sel.useMe = true; saveSel(); findMe(true); return; } sel.useMe = false; $('locMsg').hidden = true; sel.stop=Number(e.target.value); saveSel(); renderRoutes(); startSearch(); });
+$('alts').addEventListener('click', e => { const b = e.target.closest('.alt'); if (!b) return; const x = altList[Number(b.dataset.k)]; if (!x) return; sel.area = x.r.area; sel.route = x.r.id; sel.dir = x.dir; sel.stop = x.i; sel.dest = x.j; sel.useMe = false; saveSel(); renderRoutes(); startSearch(); $('sign').scrollIntoView({behavior: 'smooth', block: 'center'}); });
+$('dest').addEventListener('change', e => { const r = route(); sel.dest=Number(e.target.value); if (r && !r.circle && sel.dest >= 0) { const nd = sel.dest > sel.stop ? 'out' : 'in'; if (nd !== sel.dir) { sel.dir = nd; saveSel(); renderRoutes(); startSearch(); return; } } saveSel(); renderTrip(); renderMap(); startSearch(); });
+$('strip').addEventListener('click', e => { const b=e.target.closest('[data-stop]'); if(b) report(Number(b.dataset.stop), b); });
+$('strip').addEventListener('toggle', e => { const d=e.target; if (!d.dataset || d.dataset.times===undefined) return; const i=Number(d.dataset.times); d.open?openStops.add(i):openStops.delete(i); }, true);
+$('map').addEventListener('click', e => {
+  const c = e.target.closest('.hit');
+  if (!c) { $('mpop').hidden = true; selStopMark = -1; renderMap(); return; }
+  const box = $('map').getBoundingClientRect(), vb = $('map').viewBox.baseVal, sx = vb && vb.width ? box.width / vb.width : 1;
+  showStopPop(Number(c.dataset.stop), Number(c.getAttribute('cx')) * sx, Number(c.getAttribute('cy')) * sx);
+});
+$('mpop').addEventListener('click', e => {
+  if (e.target.closest('.x')) { $('mpop').hidden = true; selStopMark = -1; renderMap(); return; }
+  const b = e.target.closest('[data-set]'); if (!b) return;
+  sel.stop = Number(b.dataset.set); sel.dest = -1; saveSel(); $('mpop').hidden = true; renderRoutes(); startSearch();
+  $('sign').scrollIntoView({behavior: 'smooth', block: 'center'});
+});
+$('locBtn').addEventListener('click', () => findMe(false));
+$('near').addEventListener('click', e => { const b = e.target.closest('.nb'); if (!b) return; const x = nearList[Number(b.dataset.k)]; if (x) { pickNear(x); $('sign').scrollIntoView({behavior: 'smooth', block: 'center'}); } });
+setInterval(() => { if (me && !$('near').hidden) renderNear(); }, 30000);
+$('sawBtn').addEventListener('click', () => report(sel.stop, $('sawBtn')));
+$('adminList').addEventListener('click', async e => {
+  const ed=e.target.closest('[data-edit]'), dl=e.target.closest('[data-del]');
+  if (ed) { fillForm(routes.find(r=>r.id===ed.dataset.edit)); $('fCode').focus(); }
+  if (dl) { if (dl.dataset.sure) { try { await db.collection('routes').doc(dl.dataset.del).delete(); toast('Route deleted.'); } catch(err){ toast('Could not delete.'); } } else { dl.dataset.sure='1'; dl.textContent='Tap again to delete'; } }
+});
+$('fClear').addEventListener('click', () => fillForm(null));
+$('routeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const stops = $('fStops').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,60);
+  if (stops.length < 2) { toast('Add at least two stops.'); return; }
+  const id = $('fId').value || ('r' + Date.now().toString(36));
+  const body = {code:$('fCode').value.trim(), name:$('fName').value.trim(), stops, minsPerStop:Math.min(30,Math.max(1,Number($('fMins').value)||3)), firstBus:$('fFirst').value, lastBus:$('fLast').value, everyMins:Math.min(240,Math.max(5,Number($('fEvery').value)||30)), order: Date.now()};
+  body.area = $('fArea').value.trim() || 'Other';
+  const prev = raw[id];
+  if (prev) { const keepStops = JSON.stringify(prev.stops) === JSON.stringify(stops); for (const k of ['departures','offsets','note','order']) if (prev[k] !== undefined && (keepStops || k==='note' || k==='order')) body[k] = prev[k]; }
+  try { await db.collection('routes').doc(id).set(body); toast('Route saved.'); fillForm(null); sel.route=id; saveSel(); } catch(err){ toast('Could not save the route.'); }
+});
+$('lang').innerHTML = LANGS.map(c => `<option value="${c}">${esc(I18N[c].name)}</option>`).join('');
+$('lang').value = lang;
+$('lang').addEventListener('change', e => { lang = I18N[e.target.value] ? e.target.value : 'en'; try { localStorage.setItem('hamba-lang', lang); } catch (err) {} applyStatic(); renderRoutes(); });
+applyStatic();
+setInterval(() => { renderStrip(); renderSign(); renderAlts(); }, 30000);
+setInterval(() => { if (cdTarget === null) return; if (cdTarget - Date.now() <= 0) { renderSign(); return; } $('eta').textContent = cdText(); }, 1000);
+window.addEventListener('scroll', () => { if (!showCountdown) { showCountdown = true; renderSign(); } }, {passive: true});
+$('signTimes').addEventListener('click', e => e.stopPropagation());
+$('sign').addEventListener('click', () => { showCountdown = !showCountdown; renderSign(); });
+
+(async () => {
+  const timer = setTimeout(() => { $('signNote').textContent = t('cantReach'); }, 10000);
+  try { db = await window.cityData?.use?.('db'); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); $('eta').textContent=t('offline'); $('signNote').textContent=t('offlineNote'); return; }
+  try { const u = await window.cityData.use('user'); canAdmin = !!(u && await u.canEdit()); const id = u && await u.id(); if (id) riderId = String(id); } catch (e) { canAdmin = false; }
+  db.collection('routes').orderBy('order').onSnapshot(snap => {
+    clearTimeout(timer);
+    raw = {}; snap.docs.forEach(d => raw[d.id] = d.data());
+    routes = snap.docs.map(d => { const x = d.data(); return {id:d.id, area:String(x.area||'Other'), note:String(x.note||''), offsets:Array.isArray(x.offsets)?x.offsets.map(Number):null, departures:(x.departures&&typeof x.departures==='object')?x.departures:null, circle:!!x.circle, code:String(x.code||'?'), name:String(x.name||''), stops:Array.isArray(x.stops)?x.stops.map(s=>cbdName(String(s))):[], minsPerStop:Number(x.minsPerStop)||3, firstBus:String(x.firstBus||''), lastBus:String(x.lastBus||''), everyMins:Number(x.everyMins)||0, shape:Array.isArray(x.shape)?x.shape:null}; }).filter(r=>r.stops.length>1);
+    const first = !routesLoaded; routesLoaded = true;
+    renderRoutes(); renderAdmin(); if (first) startSearch();
+  }, () => { clearTimeout(timer); $('signNote').textContent=t('loadFail'); });
+  subscribeLive();
+})();
+}
+</script>
+</body>
+</html>
