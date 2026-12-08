@@ -42,7 +42,8 @@ Each route looks like this (shortened):
 - **My location**: finds the nearest stop with the phone's GPS (needs https).
 - **Buses near you**: shows the buses at the stops around you, split into "to town" and "other ways".
 - **Where am I going?**: lists every stop in both directions. Picking one sets the direction automatically.
-- **Time window**: each bus shows an "expect it" window from 5 min early to 15 min late. A bus that's just been due stays on the sign for 15 min, with the next bus underneath.
+- **Time sign**: shows the next scheduled bus at your stop and how long until it comes. In "Buses near you", a bus that was due in the last 15 min still shows as "may still come".
+- **Map**: real street map (OpenStreetMap). If the map library can't load, a simple drawn map is shown instead.
 - **Areas**: every bus is listed under every area it passes through, not only where it starts.
 - **Languages**: English, isiZulu, isiXhosa, Afrikaans, Sepedi, Sesotho, Setswana, Xitsonga and more.
 
