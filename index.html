@@ -515,10 +515,10 @@ function renderRoutes(){
   const inArea = sel.sec ? routes.filter(r => routeSecs(r).includes(sel.sec)).sort((a, b) => (b.area === sel.area) - (a.area === sel.area))
     : routes.filter(r => r.area === sel.area).concat(routes.filter(r => passes(r, sel.area)));
   if (!inArea.some(r => r.id === sel.route) && inArea.length) { sel.route = inArea[0].id; sel.stop = areaStop(inArea[0], sel.area); sel.dir = areaDir(inArea[0], sel.stop); }
-  $('routes').innerHTML = inArea.map(r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.name)}${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(routeSecs(r)))}</small>` : ''}</button>`).join('');
+  $('routes').innerHTML = inArea.map(r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.id === sel.route ? dirName(r, sel.dir) : r.name)}${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(r.id === sel.route && sel.dir === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r)))}</small>` : ''}</button>`).join('');
   const r = route();
   $('routeNote').textContent = r && r.note ? (!r.circle && sel.dir === 'in' ? (wayText(r, 'in', true) || t('dirBackShort', {from: shortName(r.stops[r.stops.length - 1]), to: shortName(r.stops[0])})) : (r.note.match(/^.*?[.!?](\s|$)/) || [r.note])[0].trim()) : '';
-  $('routeSecs').textContent = r && routeSecs(r).length ? t('goesThrough', {list: fmtSecs(routeSecs(r))}) : '';
+  $('routeSecs').textContent = r && routeSecs(r).length ? t('goesThrough', {list: fmtSecs(sel.dir === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r))}) : '';
   $('routeSecs').hidden = !(r && routeSecs(r).length);
   $('day').value = day;
   if (!r) { $('routeMore').hidden = true; $('altsBox').hidden = true; $('trip').hidden = true; $('dir').innerHTML=''; $('mystop').innerHTML=''; $('strip').innerHTML=''; renderMap(); renderSign(); return; }
@@ -1380,6 +1380,13 @@ function nextAtStop(r, i, dir){
 }
 function geoKm(a, b){ const dLa = (b[0]-a[0])*Math.PI/180, dLo = (b[1]-a[1])*Math.PI/180, m = Math.cos(a[0]*Math.PI/180); return 12742*Math.asin(Math.sqrt(Math.sin(dLa/2)**2 + m*m*Math.sin(dLo/2)**2)); }
 let altList = [], altAll = [];
+// a route's name the way this bus is going: "Gwala's House – Umhlanga Rocks via Northway" becomes "Umhlanga Rocks – Gwala's House via Northway" going back
+function dirName(r, dir){
+  const n = r.name || (shortName(r.stops[0]) + ' – ' + shortName(r.stops[r.stops.length - 1]));
+  if (r.circle || dir !== 'in') return n;
+  const m = /^(.*?)( via .*)?$/.exec(n), parts = m[1].split(' – ');
+  return parts.length > 1 ? parts.reverse().join(' – ') + (m[2] || '') : t('busTowards', {to: shortName(r.stops[0])}) + ' · ' + n;
+}
 function renderAlts(){
   const box = $('alts'), wrap = $('altsBox'), r = route(); altList = []; altAll = [];
   const sh = r && shapeOf(r);
@@ -1413,7 +1420,7 @@ function renderAlts(){
     const mid = []; for (let q = Math.min(x.i, x.j) + 1; q < Math.max(x.i, x.j); q++) mid.push(q); if (x.dir === 'in') mid.reverse(); const v = (mid.length <= 2 ? mid : [mid[Math.floor(mid.length/3)], mid[Math.floor(2*mid.length/3)]]).map(q => shortName(x.r.stops[q])), wk = Math.max(1, Math.round(x.da * 1000 / 80));
     const from = x.da < 0.15 ? t('altSame', {stop: x.r.stops[x.i]}) : t('altFrom', {stop: x.r.stops[x.i], min: wk});
     const when = x.nx.name ? `${fmt(x.nx.t)}<small>${esc(x.nx.name)}</small>` : `${fmt(x.nx.t)}<small>${esc(x.nx.wait <= 1 ? t('dueNow') : x.nx.wait < 60 ? t('inMin', {n: x.nx.wait}) : t('inHour', {h: Math.floor(x.nx.wait/60), m: x.nx.wait % 60}))}</small>`;
-    return head + `<button class="alt" data-k="${k}"><span class="rc">${esc(x.r.code)}</span><span class="at"><b>${esc(x.r.name)}</b>${v.length ? `<span>${esc(t('goesVia', {list: v.join(', ')}))}</span>` : ''}<span>${esc(from)} · ${esc(t('rideAbout', {min: x.ride}))}</span></span><span class="aw">${when}</span></button>`;
+    return head + `<button class="alt" data-k="${k}"><span class="rc">${esc(x.r.code)}</span><span class="at"><b>${esc(dirName(x.r, x.dir))}</b>${v.length ? `<span>${esc(t('goesVia', {list: v.join(', ')}))}</span>` : ''}<span>${esc(from)} · ${esc(t('rideAbout', {min: x.ride}))}</span></span><span class="aw">${when}</span></button>`;
   }).join('');
   wrap.hidden = false;
 }
