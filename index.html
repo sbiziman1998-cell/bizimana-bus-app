@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e74"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bizimana Bus App</title>
@@ -141,6 +142,8 @@ h2{font-size:20px;margin:28px 0 8px}
 .map .hit{cursor:pointer}
 .sign .later{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
 .sign .later::after{content:'›';font-size:18px;line-height:1}
+.offbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;background:#14232a;color:#fff;border-radius:999px;padding:7px 14px;font:600 13px Inter,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3);max-width:calc(100% - 24px);text-align:center}
+.offbar[hidden]{display:none}
 .tsheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .tsheet[hidden]{display:none}
 .tsbox{background:var(--bg);color:var(--ink);width:100%;max-width:560px;max-height:82vh;max-height:82dvh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;padding:18px 18px 10px;box-shadow:0 -8px 30px rgba(0,0,0,.25);animation:fadeup .25s ease-out;position:relative}
@@ -203,7 +206,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .admin .list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .fine{font-size:13px;color:var(--soft)}
 .empty{padding:20px;border:2px dashed var(--line);border-radius:14px;margin-top:16px;color:var(--soft)}
-#lmap{height:clamp(340px,95vw,460px);z-index:0;background:#eef0f2}
+#lmap{height:clamp(420px,110vw,580px);z-index:0;background:#eef0f2}
 #lmap .leaflet-tooltip{font:600 12px Inter,sans-serif;padding:3px 7px;border-radius:7px}
 .mui{position:absolute;inset:0;pointer-events:none;z-index:600}
 .mchip{position:absolute;left:10px;right:58px;top:10px;background:#fff;color:#14232a;border-radius:14px;padding:9px 12px;box-shadow:0 3px 14px rgba(0,0,0,.18);font:600 13.5px/1.3 Inter,sans-serif;pointer-events:auto}
@@ -216,6 +219,17 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 #lmap.picking{cursor:crosshair}
 .mchip .pc{margin-top:6px;border:0;background:#14232a;color:#fff;border-radius:999px;padding:6px 14px;font:600 13px Inter,sans-serif;min-height:34px;cursor:pointer}
 .bzw{background:none;border:0}
+.bz-area{background:rgba(255,255,255,.92);color:#14232a;border:1.5px solid #1c7ed6;border-radius:999px;padding:3px 10px;font:700 12px Inter,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:pointer}
+.bz-area:hover{background:#1c7ed6;color:#fff}
+#lmap.zin .bz-area{display:none}
+.mui.xopen .mchip{display:none}
+.mexp{position:absolute;left:10px;right:66px;bottom:28px;max-height:42%;overflow:auto;background:#fff;color:#14232a;border-radius:14px;padding:10px 12px;box-shadow:0 3px 16px rgba(0,0,0,.25);pointer-events:auto;font:500 13px/1.35 Inter,sans-serif}
+.mexp b{display:block;font-size:14.5px;padding-right:30px}.mexp span{display:block;color:#4b5b62;font-size:12.5px;margin:2px 0 6px}
+.mexp .x{position:absolute;right:4px;top:2px;border:0;background:none;font-size:22px;min-width:40px;min-height:40px;cursor:pointer;color:#4b5b62}
+.mexp .rl{display:flex;flex-direction:column;gap:4px}
+.mexp .rl button{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid #dfe5e8;background:#f6f8f9;border-radius:10px;padding:7px 9px;font:500 13px Inter,sans-serif;color:#14232a;cursor:pointer;min-height:40px}
+.mexp .rl button:hover{border-color:#1c7ed6}
+.mexp em{font-style:normal;background:#1c7ed6;color:#fff;border-radius:6px;padding:2px 6px;font:800 12px Archivo,sans-serif;flex:none}
 .bz{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
 .bz-bus{display:flex;align-items:center;gap:5px;background:#fff;color:#14232a;border-radius:999px;padding:3px 9px 3px 3px;font:800 12px Archivo,Inter,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);transition:transform .3s}
 .bz-bus i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0b6e74;color:#0b6e74}
@@ -230,6 +244,11 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .bz-pin::after{content:'';width:14px;height:14px;border-radius:50%;margin-top:4px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .bz-pin.mine span{background:#ff5a3c}.bz-pin.mine::after{background:#ff5a3c}
 .bz-pin.dest span{background:#14232a}.bz-pin.dest::after{background:#14232a}
+.bz-me .hdw{position:absolute;left:50%;top:50%;width:0;height:0;transition:transform .4s}
+.bz-me .hd{position:absolute;left:-9px;top:-30px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:16px solid rgba(26,115,232,.85)}
+.mme{position:absolute;left:10px;right:66px;bottom:28px;background:#1a73e8;color:#fff;border-radius:12px;padding:8px 12px;font:600 13px/1.3 Inter,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.25);pointer-events:none}
+.mme span{display:block;font-weight:500;font-size:11.5px;opacity:.85}
+.mui.xopen .mme{display:none}
 .bz-me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 0 rgba(26,115,232,.5);animation:mePulse 2s infinite}
 @keyframes mePulse{0%{box-shadow:0 0 0 0 rgba(26,115,232,.45)}100%{box-shadow:0 0 0 18px rgba(26,115,232,0)}}
 @media (prefers-reduced-motion:reduce){.bz-me{animation:none}}
@@ -563,18 +582,49 @@ function updateBuses(){
   else { const n = away(next); a = n ? t('mapComing', {code: r.code, n}) : t('mapAtStop', {code: r.code}); b = t('mapDue', {t: fmt(next.arr)}); }
   chip.innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`; chip.hidden = false;
 }
+let followMe = false, lastMe = null, meHeading = null, placePinned = false;
+Object.assign(I18N.en, {nearStop: 'You are near {stop}', stopsTo: '{n} stops to {dest}', atDest: 'You have reached {dest}', offRoute: 'You are {dist} from this bus route', followOn: 'Following you'});
+Object.assign(I18N.zu, {nearStop: 'Useduze no-{stop}', stopsTo: 'Izitobhi ezingu-{n} ukuya e-{dest}', atDest: 'Usufikile e-{dest}', offRoute: 'Ukude ngo-{dist} kulo mzila webhasi', followOn: 'Ngiyakulandela'});
+const bearing = (a, b) => { const y = Math.sin((b[1]-a[1])*Math.PI/180) * Math.cos(b[0]*Math.PI/180), x = Math.cos(a[0]*Math.PI/180)*Math.sin(b[0]*Math.PI/180) - Math.sin(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.cos((b[1]-a[1])*Math.PI/180); return (Math.atan2(y, x)*180/Math.PI + 360) % 360; };
+// where you are on this route, as you move: nearest stop, and stops left to where you're going
+function meProgress(){
+  const el = $('mme'), r = route(), p = myPos(), sh = r && shapeOf(r); if (!el) return;
+  if (!p || !sh) { el.hidden = true; return; }
+  let k = 0, bd = 1e9; r.stops.forEach((_, i) => { const d = geoKm(p, posAt(sh, off(r, i, 'out'))); if (d < bd) { bd = d; k = i; } });
+  let txt;
+  if (bd > 0.6) txt = t('offRoute', {dist: bd < 1 ? Math.round(bd*1000) + ' m' : bd.toFixed(1).replace('.', ',') + ' km'});
+  else {
+    txt = t('nearStop', {stop: shortName(r.stops[k])});
+    const dest = sel.dest >= 0 && sel.dest < r.stops.length ? sel.dest : -1;
+    if (dest >= 0) { const n = Math.abs(dest - k); txt += ' · ' + (n === 0 ? t('atDest', {dest: shortName(r.stops[dest])}) : t('stopsTo', {n, dest: shortName(r.stops[dest])})); }
+  }
+  el.innerHTML = `<i></i>${esc(txt)}${followMe ? `<span>${esc(t('followOn'))}</span>` : ''}`; el.hidden = false;
+}
 function drawMe(){
   const p = myPos(); if (!LM || !p) return;
-  if (!LME) { LMA = L.circle(p, {radius: mapAcc || 30, color: '#1a73e8', weight: 1, opacity: .4, fillColor: '#1a73e8', fillOpacity: .1, interactive: false}).addTo(LM); LME = L.marker(p, {icon: busIcon('', 'bz-me'), zIndexOffset: 1000, interactive: false, keyboard: false}).addTo(LM); }
-  else { LME.setLatLng(p); LMA.setLatLng(p); }
-  if (mapAcc) LMA.setRadius(Math.min(mapAcc, 300));
-  if (meFollow) { meFollow = false; LM.setView(p, Math.max(LM.getZoom(), 16)); }
+  // which way you're heading: from the phone if it knows, else from how you've moved
+  if (lastMe && geoKm(lastMe, p) > 0.008) { meHeading = bearing(lastMe, p); lastMe = p; } else if (!lastMe) lastMe = p;
+  const icon = busIcon(`<span class="hdw"${meHeading === null ? ' hidden' : ` style="transform:rotate(${Math.round(meHeading)}deg)"`}><span class="hd"></span></span>`, 'bz-me');
+  if (!LME) { LMA = L.circle(p, {radius: mapAcc || 30, color: '#1a73e8', weight: 1, opacity: .4, fillColor: '#1a73e8', fillOpacity: .1, interactive: false}).addTo(LM); LME = L.marker(p, {icon, zIndexOffset: 1000, interactive: false, keyboard: false}).addTo(LM); LME._hd = meHeading; }
+  else {
+    LME.setLatLng(p); LMA.setLatLng(p);
+    if (LME._hd !== meHeading) { const w = LME.getElement && LME.getElement() && LME.getElement().querySelector('.hdw'); if (w) { w.hidden = false; w.style.transform = `rotate(${Math.round(meHeading)}deg)`; } else LME.setIcon(icon); LME._hd = meHeading; }
+  }
+  LMA.setRadius(Math.min(mapAcc || 30, 300));
+  if (meFollow) { meFollow = false; followMe = true; LM.setView(p, Math.max(LM.getZoom(), 16)); }
+  else if (followMe) LM.panTo(p, {animate: true, duration: .8});
+  meProgress();
 }
 function startMapWatch(){
   if (mapWatch !== null || !('geolocation' in navigator)) return;
-  mapWatch = navigator.geolocation.watchPosition(p => { mapMe = [p.coords.latitude, p.coords.longitude]; mapAcc = p.coords.accuracy || 0; drawMe(); }, () => { meFollow = false; }, {enableHighAccuracy: true, maximumAge: 10000, timeout: 20000});
+  mapWatch = navigator.geolocation.watchPosition(q => {
+    mapMe = [q.coords.latitude, q.coords.longitude]; mapAcc = q.coords.accuracy || 0;
+    if (q.coords.heading !== null && !isNaN(q.coords.heading) && (q.coords.speed || 0) > 0.8) meHeading = q.coords.heading;
+    if (!placePinned && typeof me !== 'undefined') me = mapMe; // keep the app's "you" in step with your phone
+    drawMe();
+  }, () => { meFollow = false; }, {enableHighAccuracy: true, maximumAge: 3000, timeout: 20000});
 }
-function locateMe(){ meFollow = true; if (myPos()) drawMe(); startMapWatch(); }
+function locateMe(){ placePinned = false; meFollow = true; if (myPos()) drawMe(); startMapWatch(); }
 try { navigator.permissions && navigator.permissions.query({name: 'geolocation'}).then(s => { if (s.state === 'granted') startMapWatch(); }).catch(() => {}); } catch (e) {}
 function setPicking(on){
   picking = on; const el = $('lmap'); if (el) el.classList.toggle('picking', on);
@@ -587,11 +637,12 @@ function setPicking(on){
 }
 function placeChosen(lat, lng){
   setPicking(false);
+  placePinned = true; followMe = false; lastMe = null; meHeading = null;
   if (typeof pickPlace === 'function') { pickPlace(lat, lng); toast(t('pickedHere')); return; }
   // no GPS helpers here: jump to the nearest stop on any route
   let best = null;
   routes.forEach(r => { const s = shapeOf(r); if (!s) return; r.stops.forEach((_, i) => { const p = posAt(s, off(r, i, 'out')), d = geoKm(p, [lat, lng]); if (!best || d < best.d) best = {r, i, d}; }); });
-  mapMe = [lat, lng]; mapAcc = 0;
+  mapMe = [lat, lng]; mapAcc = 0; placePinned = true; followMe = false;
   if (!best) return;
   sel.area = best.r.area; sel.route = best.r.id; sel.stop = best.i; sel.dir = 'out'; sel.dest = -1; saveSel(); renderRoutes(); startSearch();
   toast(t('pickedHere'));
@@ -602,18 +653,94 @@ function setTiles(){
   if (LM.hasLayer && LM.hasLayer(offL)) LM.removeLayer(offL);
   if (!LM.hasLayer || !LM.hasLayer(on)) on.addTo(LM);
 }
+// Explore: every route faintly, area names on top; hover or tap to light up the buses that go there
+let LX = null, xLines = {}, xPinned = null, mapExplore = true;
+try { mapExplore = localStorage.getItem('hamba-explore') !== 'off'; } catch (e) {}
+Object.assign(I18N.en, {exploreBtn: 'Show all routes and areas', busesThrough: 'Buses through {area}', busesThroughN: '{n} bus routes go through here. Tap one to use it.', useThisBus: 'Use this bus', routeLine: 'Bus {code}: {name}', cbdArea: 'City (Durban CBD)', closeX: 'Close'});
+Object.assign(I18N.zu, {exploreBtn: 'Khombisa yonke imizila nezindawo', busesThrough: 'Amabhasi adlula e-{area}', busesThroughN: 'Imizila engu-{n} idlula lapha. Thinta owodwa ukuwusebenzisa.', useThisBus: 'Sebenzisa leli bhasi', routeLine: 'Ibhasi {code}: {name}', cbdArea: 'Edolobheni (Durban CBD)', closeX: 'Vala'});
+function areaList(){
+  if (areaList.c && areaList.f === routes) return areaList.c;
+  const pts = {}, add = (n, p) => { (pts[n] = pts[n] || []).push(p); };
+  const seen = new Set();
+  ZONES.forEach(([n, la, lo]) => { if (!seen.has(n)) { seen.add(n); add(n, [la, lo]); } });
+  const named = {}, cbd = [];
+  routes.forEach(r => { const sh = shapeOf(r); if (!sh) return; r.stops.forEach((s, i) => {
+    const nm = NAMED.find(([, re]) => re.test(s)); const p = () => posAt(sh, off(r, i, 'out'));
+    if (nm) (named[nm[0]] = named[nm[0]] || []).push(p());
+    if (/Durban CBD/.test(s)) cbd.push(p());
+  }); });
+  const avg = a => [a.reduce((x, p) => x + p[0], 0) / a.length, a.reduce((x, p) => x + p[1], 0) / a.length];
+  const out = Object.keys(pts).filter(n => !named[n]).map(n => ({name: n, label: n, pos: pts[n][0]}));
+  Object.keys(named).forEach(n => out.push({name: n, label: n, pos: avg(named[n])}));
+  if (cbd.length) out.push({name: '__cbd', label: t('cbdArea'), pos: avg(cbd)});
+  areaList.c = out; areaList.f = routes; return out;
+}
+function routesThrough(a){
+  return routes.filter(r => shapeOf(r) && (a.name === '__cbd' ? r.stops.some(s => /Durban CBD/.test(s)) : (r.area === a.name || zonesOf(r).includes(a.name))));
+}
+function xStyle(ids){
+  const on = ids ? new Set(ids) : null;
+  Object.entries(xLines).forEach(([id, l]) => {
+    if (on && on.has(id)) { l.setStyle({color: '#1c7ed6', weight: 5, opacity: .95}); l.bringToFront(); }
+    else l.setStyle({color: '#4b5b62', weight: 2.5, opacity: on ? .12 : .32});
+  });
+}
+function useRoute(o, near){
+  const sh = shapeOf(o); let k = 0, bd = 1e9;
+  if (sh && near) o.stops.forEach((_, i) => { const d = geoKm(posAt(sh, off(o, i, 'out')), near); if (d < bd) { bd = d; k = i; } });
+  if (sel.area && o.area !== sel.area && !passes(o, sel.area)) sel.area = o.area;
+  sel.route = o.id; sel.stop = k; sel.dir = k < o.stops.length - 1 ? 'out' : 'in'; sel.dest = -1; sel.useMe = false;
+  xPinned = null; xPanel(null); if (LM) LM._bzKey = null;
+  saveSel(); renderRoutes(); startSearch();
+}
+function xPanel(info){
+  const p = $('mexp'); if (!p) return;
+  const ui = document.querySelector('.mui'); if (ui) ui.classList.toggle('xopen', !!info);
+  if (!info) { p.hidden = true; p.innerHTML = ''; return; }
+  p.innerHTML = `<button type="button" class="x" id="mexpX" aria-label="${esc(t('closeX'))}">×</button><b>${esc(info.title)}</b>${info.sub ? `<span>${esc(info.sub)}</span>` : ''}<div class="rl">` +
+    info.list.map((o, i) => `<button type="button" data-i="${i}"><em>${esc(o.code)}</em>${esc(shortName(o.stops[0]))} – ${esc(shortName(o.stops[o.stops.length-1]))}</button>`).join('') + '</div>';
+  p.hidden = false;
+  $('mexpX').addEventListener('click', () => { xPinned = null; xPanel(null); xStyle(null); });
+  p.querySelectorAll('.rl button').forEach(b => b.addEventListener('click', () => useRoute(info.list[Number(b.dataset.i)], info.near)));
+}
+function pinArea(a){ const list = routesThrough(a); xPinned = list.map(r => r.id); xStyle(xPinned); xPanel({title: t('busesThrough', {area: a.label}), sub: t('busesThroughN', {n: list.length}), list, near: a.pos}); }
+function pinRoute(o, at){ xPinned = [o.id]; xStyle(xPinned); xPanel({title: t('routeLine', {code: o.code, name: o.name || (shortName(o.stops[0]) + ' – ' + shortName(o.stops[o.stops.length-1]))}), sub: '', list: [o], near: at}); }
+function drawExplore(r){
+  if (!LM) return;
+  if (!LX) LX = L.layerGroup();
+  LX.clearLayers(); xLines = {};
+  if (!mapExplore) { if (LM.hasLayer && LM.hasLayer(LX)) LM.removeLayer(LX); xPanel(null); return; }
+  if (!LM.hasLayer || !LM.hasLayer(LX)) LX.addTo(LM);
+  routes.forEach(o => {
+    const sh = shapeOf(o); if (!sh || (r && o.id === r.id)) return;
+    const l = L.polyline(sh.map(q => [q[0], q[1]]), {color: '#4b5b62', weight: 2.5, opacity: .32});
+    l.bindTooltip(esc(t('routeLine', {code: o.code, name: o.name || ''})), {sticky: true});
+    l.on('mouseover', () => { xStyle([o.id]); }).on('mouseout', () => xStyle(xPinned));
+    l.on('click', e => { L.DomEvent && L.DomEvent.stopPropagation && L.DomEvent.stopPropagation(e); if (picking) placeChosen(e.latlng.lat, e.latlng.lng); else pinRoute(o, [e.latlng.lat, e.latlng.lng]); });
+    l.addTo(LX); xLines[o.id] = l;
+  });
+  areaList().forEach(a => {
+    const m = L.marker(a.pos, {icon: busIcon(`${esc(a.label.split(/,| &| \(/)[0])}`, 'bz-area'), zIndexOffset: 300, riseOnHover: true});
+    m.on('mouseover', () => xStyle(routesThrough(a).map(x => x.id))).on('mouseout', () => xStyle(xPinned));
+    m.on('click', () => { if (picking) placeChosen(a.pos[0], a.pos[1]); else pinArea(a); });
+    m.addTo(LX);
+  });
+  xStyle(xPinned);
+}
 function renderLeaflet(r, sh){
   let el = $('lmap');
   if (!el) {
     el = document.createElement('div'); el.id = 'lmap'; $('map').parentNode.insertBefore(el, $('map'));
     const ui = document.createElement('div'); ui.className = 'mui';
-    ui.innerHTML = `<div class="mchip" id="mchip" hidden></div><div class="mctl"><button type="button" id="mPick" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="#ff5a3c"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg></button><button type="button" id="mStyle"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z" fill="currentColor" opacity=".9"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" id="mLoc"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#1a73e8"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" id="mFit"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></div>`;
+    ui.innerHTML = `<div class="mchip" id="mchip" hidden></div><div class="mexp" id="mexp" hidden></div><div class="mme" id="mme" hidden></div><div class="mctl"><button type="button" id="mExp" aria-pressed="true"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M3 18c4-1 4-9 9-9s5 6 9 4" fill="none" stroke="#1c7ed6" stroke-width="2.4" stroke-linecap="round"/><path d="M3 9c3 0 5 3 9 3s6-6 9-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg></button><button type="button" id="mPick" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="#ff5a3c"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg></button><button type="button" id="mStyle"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z" fill="currentColor" opacity=".9"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" id="mLoc"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#1a73e8"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" id="mFit"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></div>`;
     $('map').parentNode.insertBefore(ui, $('map'));
     $('mLoc').addEventListener('click', locateMe);
+    $('mExp').addEventListener('click', () => { mapExplore = !mapExplore; try { localStorage.setItem('hamba-explore', mapExplore ? 'on' : 'off'); } catch (e) {} xPinned = null; $('mExp').setAttribute('aria-pressed', mapExplore); drawExplore(route()); });
     $('mPick').addEventListener('click', () => { if (LM) setPicking(!picking); if (!picking) updateBuses(); });
     $('mStyle').addEventListener('click', () => { mapDetailed = !mapDetailed; try { localStorage.setItem('hamba-mapstyle', mapDetailed ? 'detail' : 'simple'); } catch (e) {} setTiles(); });
     $('mFit').addEventListener('click', () => { if (LM) { LM._bzKey = null; renderMap(); } });
   }
+  $('mExp').setAttribute('aria-label', t('exploreBtn')); $('mExp').title = t('exploreBtn'); $('mExp').setAttribute('aria-pressed', mapExplore);
   $('mPick').setAttribute('aria-label', t('pickOnMap')); $('mPick').title = t('pickOnMap');
   $('mStyle').setAttribute('aria-label', t('mapStyle')); $('mStyle').title = t('mapStyle');
   $('mLoc').setAttribute('aria-label', t('locMe')); $('mLoc').title = t('locMe');
@@ -637,10 +764,13 @@ function renderLeaflet(r, sh){
     Object.values(tileLayers).forEach(tl => tl.on('tileload', () => { tilesOk = true; }).on('tileerror', tileErr));
     setTiles();
     LM.on('click', e => { if (picking) placeChosen(e.latlng.lat, e.latlng.lng); });
+    LM.on('dragstart', () => { if (followMe) { followMe = false; meProgress(); } });
+    const zcls = () => el.classList.toggle('zin', LM.getZoom() >= 15); LM.on('zoomend', zcls);
     LL = L.layerGroup().addTo(LM); LB = L.layerGroup().addTo(LM);
     $('mapBox').addEventListener('toggle', () => setTimeout(() => LM && LM.invalidateSize(), 60));
     busTimer = setInterval(() => { if (!document.hidden && !$('mapBox').hidden) updateBuses(); }, 4000);
   }
+  drawExplore(r);
   LL.clearLayers(); LB.clearLayers(); busMk = {};
   const css = getComputedStyle(document.documentElement), col = v => (css.getPropertyValue(v) || '').trim();
   const routeCol = col('--sea') || '#0b6e74';
@@ -666,6 +796,7 @@ function renderLeaflet(r, sh){
   const now = Date.now(), seen = {};
   sightings().forEach(s => { if (now - s.at < 20*60000 && (!seen[s.stop] || s.at > seen[s.stop])) seen[s.stop] = s.at; });
   Object.keys(seen).forEach(i => { L.marker(posAt(sh, off(r, +i, 'out')), {icon: busIcon(`<i>${BUS_SVG}</i>${esc(t('busSeen', {ago: ago(now - seen[i])}))}`, 'bz-bus seen'), zIndexOffset: 900}).addTo(LL); });
+  LL.eachLayer(l => { if (l.bringToFront) l.bringToFront(); });
   drawMe(); updateBuses();
   const key = r.id + '|' + sel.dir + '|' + sel.stop + '|' + sel.dest;
   if (LM._bzKey !== key) {
@@ -927,7 +1058,7 @@ function onLoc(p){
       if (list.length) pickNear(list[0]); else renderNear();
     }
   } else if (!$('near').hidden) renderNear();
-  renderMap();
+  if ($('lmap') && typeof drawMe === 'function') drawMe(); else renderMap();
 }
 function onLocErr(e){ if (me && !(e && e.code === 1) && !locPick && !locRoute) return; locPick = false; locRoute = false; if (sel.useMe) { sel.useMe = false; saveSel(); renderRoutes(); } $('locMsg').textContent = e && e.code === 1 ? t('locBlocked') : t('locFail'); $('locMsg').hidden = false; }
 function findMe(routeOnly){
@@ -1082,6 +1213,11 @@ function openTimes(k){
   const hitEl = $('tsHit'), list = $('tsList');
   list.scrollTop = hitEl ? Math.max(0, hitEl.offsetTop - list.offsetTop - 2 * hitEl.offsetHeight) : (hit < 0 && ref >= 0 ? list.scrollHeight : 0);
 }
+Object.assign(I18N.en, {offlineNow: 'No data right now · showing saved times. GPS still works.'});
+Object.assign(I18N.zu, {offlineNow: 'Ayikho idatha manje · kukhonjiswa izikhathi ezigciniwe. I-GPS isasebenza.'});
+{ const bar = document.createElement('div'); bar.className = 'offbar'; bar.setAttribute('role', 'status'); bar.hidden = true; document.body.appendChild(bar);
+  const net = () => { bar.textContent = t('offlineNow'); bar.hidden = navigator.onLine !== false; };
+  addEventListener('online', net); addEventListener('offline', net); net(); }
 function closeTimes(){ $('tsheet').hidden = true; document.body.style.overflow = ''; $('sign').focus && $('sign').focus(); }
 function calm(top, big, note){
   $('sign').classList.add('calm');
@@ -1289,5 +1425,6 @@ $('tsDays').addEventListener('click', e => { const b = e.target.closest('button'
 })();
 }
 </script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

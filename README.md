@@ -10,6 +10,8 @@ It's still in progress. Bus routes are being added area by area from the officia
 |---|---|
 | `index.html` | The whole app: layout, styles and code in one file. Plain HTML, CSS and JavaScript, with no framework and no build step. |
 | `routes.json` | All the routes: stops, times between stops, map points and timetables. The app loads it when it opens. |
+| `sw.js` | Service worker: saves the app, the timetables and the map squares you've viewed on the phone, so it works with no data. |
+| `manifest.json` + icons | Lets people install the app on their home screen. |
 
 ## How a route is stored (`routes.json`)
 
@@ -42,8 +44,11 @@ Each route looks like this (shortened):
 - **My location**: finds the nearest stop with the phone's GPS (needs https).
 - **Buses near you**: shows the buses at the stops around you, split into "to town" and "other ways".
 - **Where am I going?**: lists every stop in both directions. Picking one sets the direction automatically.
-- **Time sign**: shows the next scheduled bus at your stop and how long until it comes. In "Buses near you", a bus that was due in the last 15 min still shows as "may still come".
-- **Map**: real street map (OpenStreetMap). If the map library can't load, a simple drawn map is shown instead.
+- **Time sign**: shows the next scheduled bus at your stop and how long until it comes. Tap it for every time that day or any other day, with a "Leaving at" time picker.
+- **Direction and destination**: lists every place you can reach from your stop on every bus that stops there, grouped by which way it heads.
+- **Map**: real street map (OpenStreetMap, detailed or simple style). Shows every route and area; hover or tap an area to light up the buses through it. Buses move along the route, estimated from the timetable. Your live location moves with a direction arrow, the map can follow you, and it counts the stops left. You can also choose your location by tapping the map. If the map library can't load, a simple drawn map is shown instead.
+- **Works with no data**: after the first visit, the app, timetables and map squares already viewed are saved on the phone. GPS works without data.
+- **Installable**: "Add to Home screen" puts it on the phone like a normal app.
 - **Areas**: every bus is listed under every area it passes through, not only where it starts.
 - **Languages**: English, isiZulu, isiXhosa, Afrikaans, Sepedi, Sesotho, Setswana, Xitsonga and more.
 
