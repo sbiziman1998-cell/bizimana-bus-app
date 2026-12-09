@@ -35,6 +35,12 @@ header p{margin:2px 0 0;font-size:14px;opacity:.85}
 main{max-width:640px;margin:auto;padding:16px max(4vw,16px) 48px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 15px Inter,sans-serif;min-height:44px;cursor:pointer}
+.fb summary{color:#1864ab}.fbin{padding:0 14px 14px}
+.fbopts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.fbopts .chip{white-space:normal;text-align:left;font-size:14px}
+#fbNote{width:100%;min-height:72px;font:15px Inter,sans-serif;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.fbctx{margin:6px 0 10px}
+.fbsend{display:flex;flex-wrap:wrap;gap:8px}.fbgo{flex:1 1 140px;min-height:44px;border-radius:10px;border:0;font:700 15px Inter,sans-serif;cursor:pointer;color:#fff;background:var(--sea)}
+.fbgo.fb-wa{background:#1fa855}.fbgo.fb-copy{background:var(--bg);color:var(--sea);border:2px solid var(--sea)}
 .srow{display:flex;align-items:center;gap:12px;width:100%;margin:6px 0 0;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;min-height:56px}
 .srow .si{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#e8f2fc;color:#1c7ed6}.srow .si svg{width:20px;height:20px}
 .srow .st{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -42,6 +48,11 @@ main{max-width:640px;margin:auto;padding:16px max(4vw,16px) 48px}
 .srow .st b{font:700 16px/1.25 Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .srow.empty .st b{color:#1c7ed6;font-weight:600}
 .srow .sc{flex:none;width:9px;height:9px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(-45deg);margin-right:4px;transition:transform .15s}
+#rowArea.compact{min-height:38px;padding:5px 10px;gap:8px;border-radius:10px}
+#rowArea.compact .si{width:24px;height:24px;border-radius:7px}#rowArea.compact .si svg{width:15px;height:15px}
+#rowArea.compact .st{flex-direction:row;align-items:baseline;gap:8px}
+#rowArea.compact .st small{font-size:11px}#rowArea.compact .st b{font-size:14px;font-weight:700}
+#rowArea.compact .sc{width:7px;height:7px}
 #rowBus{background:#1c7ed6;border-color:#1c7ed6;color:#fff}#rowBus .si{background:rgba(255,255,255,.2);color:#fff}#rowBus .st small{color:rgba(255,255,255,.8)}#rowBus .sc{border-color:#fff}#rowBus.empty .st b{color:#fff}
 #rowBus[aria-expanded=true]{background:#1864ab;border-color:#1864ab}
 .srow[aria-expanded=true]{border-color:#1c7ed6;border-bottom-left-radius:6px;border-bottom-right-radius:6px}.srow[aria-expanded=true] .sc{transform:rotate(45deg)}
@@ -120,7 +131,7 @@ select,input,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;bo
 .sign.calm .note{font-size:16px;line-height:1.5;opacity:.95;white-space:pre-line}
 .sign .note{font-size:14px;opacity:.85}
 .cdl[hidden],.cdback[hidden]{display:none!important}
-.cdl{display:block;margin:6px 0 2px;font:700 26px/1.1 'Courier New',ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#7ef0c4;text-shadow:0 0 8px rgba(126,240,196,.35)}
+.cdl{display:block;width:max-content;max-width:100%;background:#000;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 12px 8px;box-shadow:inset 0 0 12px rgba(0,0,0,.6);margin:8px 0 4px;font:700 26px/1.1 'Courier New',ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#7ef0c4;text-shadow:0 0 8px rgba(126,240,196,.35)}
 .cdl small{display:block;font:600 12px Inter,sans-serif;letter-spacing:.02em;color:rgba(255,255,255,.75);text-shadow:none;margin-bottom:2px}
 .cdback{display:block;width:max-content;margin-top:10px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 14px;font:700 14px Inter,sans-serif;cursor:pointer}
 .stimes .tl span[data-t]{cursor:pointer}.stimes .tl span[data-t]:hover{background:rgba(255,255,255,.24)}.stimes .tl span.watch{outline:2px solid #7ef0c4}
@@ -390,6 +401,13 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <span class="later" id="laterHint" hidden></span>
   </section>
   <div class="tsheet" id="tsheet" hidden><div class="tsbox" role="dialog" aria-modal="true" aria-labelledby="tsTitle"><button class="x" id="tsClose">×</button><h3 id="tsTitle"></h3><p class="sub" id="tsSub"></p><div class="tsdays" id="tsDays"></div><div class="tstime"><label for="tsAt" id="tsAtL"></label><input type="time" id="tsAt" step="300"><button type="button" id="tsNow"></button></div><ul class="tslist" id="tsList"></ul></div></div>
+  <details class="more fb" id="fbBox" hidden><summary data-t="fbOpen">Something wrong? Tell us</summary><div class="fbin">
+    <p class="fine" data-t="fbHelp">Riders like you keep this app right. Pick what's wrong, add a note if you like, then send it.</p>
+    <div class="fbopts" id="fbOpts" role="radiogroup"></div>
+    <label for="fbNote" class="sr" data-t="fbNoteL">Tell us more</label><textarea id="fbNote" rows="3" data-tp="fbNotePh" placeholder="Tell us more (optional): e.g. the bus stops at the garage, not the school"></textarea>
+    <p class="fine fbctx" id="fbCtx"></p>
+    <div class="fbsend" id="fbSend"></div>
+  </div></details>
   <details class="more" id="routeMore" hidden><summary data-t="routeDetails">Route details</summary><div class="morebody"><p id="viaLine"></p><p id="dirLine" class="dirl" hidden></p><p id="stopsLine" class="fine stopsl" hidden></p><p id="noteHead" class="fine" style="font-weight:700;margin-bottom:0" hidden></p><p id="noteFull" class="fine"></p></div></details>
   <details class="more" id="altsBox" hidden><summary id="altsSum"></summary><div class="alts" id="alts"></div></details>
 
@@ -466,9 +484,40 @@ let db = null, routes = [], raw = {}, live = {}, sel = {area:null, route:null, d
 try { Object.assign(sel, JSON.parse(localStorage.getItem('hamba-sel') || '{}')); } catch (e) {}
 // Step by step: area, then section (where a township has them), then bus. A finished step folds into a small chip;
 // tapping it (or its ✕) opens that step again. A bus chosen any other way (map, GPS, trip planner) finishes every step.
-const ui = {open: sel.route ? null : 'area', areaDone: !!sel.route, secDone: !!sel.route, busPicked: !!sel.route, seen: sel.route || undefined};
+const ui = {open: (sel.route || sel.area) ? null : 'area', areaDone: !!(sel.route || sel.area), secDone: !!sel.route, busPicked: !!sel.route, seen: sel.route || undefined};
 const saveSel = () => { try { localStorage.setItem('hamba-sel', JSON.stringify(sel)); } catch (e) {} };
 
+// ---- Rider reports: where a report goes. Only the ways filled in here show as buttons.
+const FEEDBACK = {whatsapp: '', email: '', form: ''};
+const FB_KINDS = ['fbStop', 'fbTime', 'fbGone', 'fbMissing', 'fbOther'];
+let fbKind = 'fbTime';
+function fbMessage(){
+  const r = route(), lines = [t('fbTitle') + ': ' + t(fbKind)];
+  if (r) { lines.push(t('fbBus', {code: r.code, name: dirName(r, sel.dir)})); lines.push(t('fbStopL', {stop: r.stops[sel.stop] || ''}));
+    if (sel.dest >= 0 && r.stops[sel.dest]) lines.push(t('fbTo', {stop: r.stops[sel.dest]})); }
+  lines.push(t('fbDay', {day: t(day)}) + ' · ' + new Date().toLocaleString('en-ZA', {dateStyle: 'medium', timeStyle: 'short'}));
+  const note = $('fbNote').value.trim(); if (note) lines.push(t('fbNoteL') + ': ' + note);
+  return lines.join('\n');
+}
+function renderFeedback(){
+  const ways = [FEEDBACK.whatsapp && 'wa', FEEDBACK.email && 'mail', FEEDBACK.form && 'form'].filter(Boolean);
+  $('fbBox').hidden = !route();
+  $('fbOpts').innerHTML = FB_KINDS.map(k => `<button type="button" class="chip" role="radio" data-k="${k}" aria-checked="${k === fbKind}" aria-pressed="${k === fbKind}">${esc(t(k))}</button>`).join('');
+  $('fbCtx').textContent = route() ? t('fbWillSend', {bus: route().code, stop: shortName(route().stops[sel.stop] || '')}) : '';
+  const btn = {wa: ['fbWa', 'wa'], mail: ['fbMail', 'mail'], form: ['fbForm', 'form']};
+  $('fbSend').innerHTML = ways.map(w => `<button type="button" class="fbgo fb-${w}" data-w="${w}">${esc(t(btn[w][0]))}</button>`).join('') + `<button type="button" class="fbgo fb-copy" data-w="copy">${esc(t('fbCopy'))}</button>`;
+}
+$('fbOpts').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; fbKind = b.dataset.k; renderFeedback(); });
+$('fbSend').addEventListener('click', async e => {
+  const b = e.target.closest('[data-w]'); if (!b) return; const msg = fbMessage(), w = b.dataset.w;
+  if (w === 'wa') window.open('https://wa.me/' + FEEDBACK.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  else if (w === 'mail') location.href = 'mailto:' + FEEDBACK.email + '?subject=' + encodeURIComponent(t('fbTitle') + ': ' + t(fbKind)) + '&body=' + encodeURIComponent(msg);
+  else if (w === 'form') window.open(FEEDBACK.form.replace('{msg}', encodeURIComponent(msg)), '_blank', 'noopener');
+  else { try { await navigator.clipboard.writeText(msg); toast(t('fbCopied')); } catch (x) { $('fbNote').value = msg; toast(t('fbCopyFail')); } return; }
+  toast(t('fbThanks'));
+});
+Object.assign(I18N.en, {fbOpen: 'Something wrong? Tell us', fbHelp: 'Riders like you keep this app right. Pick what’s wrong, add a note if you like, then send it.', fbStop: 'The stop is in the wrong place', fbTime: 'The time is wrong', fbGone: 'This bus doesn’t run any more', fbMissing: 'A bus or stop is missing', fbOther: 'Something else', fbNoteL: 'Note', fbNotePh: 'Tell us more (optional): e.g. the bus stops at the garage, not the school', fbWillSend: 'Your report includes bus {bus} and your stop ({stop}), so we know where to look.', fbWa: 'Send on WhatsApp', fbMail: 'Send by email', fbForm: 'Send with the form', fbCopy: 'Copy the report', fbCopied: 'Report copied. Paste it wherever you like.', fbCopyFail: 'Couldn’t copy. The report is in the box above.', fbThanks: 'Thank you! Your report helps everyone.', fbTitle: 'Bus app report', fbBus: 'Bus {code}: {name}', fbStopL: 'Stop: {stop}', fbTo: 'Going to: {stop}', fbDay: 'Timetable: {day}'});
+Object.assign(I18N.zu, {fbOpen: 'Kukhona okungalungile? Sitshele', fbHelp: 'Abagibeli abanjengawe bagcina le app ilungile. Khetha okungalungile, ungeza inothi, bese uyathumela.', fbStop: 'Isitobhi sisendaweni engafanele', fbTime: 'Isikhathi asilungile', fbGone: 'Leli bhasi alisahambi', fbMissing: 'Kukhona ibhasi noma isitobhi esishodayo', fbOther: 'Okunye', fbNoteL: 'Inothi', fbNotePh: 'Sitshele kabanzi (akuphoqelekile)', fbWillSend: 'Umbiko wakho uqukethe ibhasi {bus} nesitobhi sakho ({stop}).', fbWa: 'Thumela nge-WhatsApp', fbMail: 'Thumela nge-imeyili', fbForm: 'Thumela ngefomu', fbCopy: 'Kopisha umbiko', fbCopied: 'Umbiko ukopishiwe.', fbCopyFail: 'Akukopishekanga. Umbiko usebhokisini ngenhla.', fbThanks: 'Siyabonga! Umbiko wakho usiza wonke umuntu.'});
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2600); }
 const ago = ms => { const m=Math.round(ms/60000); return m<1 ? t('justNow') : t('minAgo', {n:m}); };
 const route = () => routes.find(r => r.id === sel.route);
@@ -580,6 +629,7 @@ function renderRoutes(){
   const setRow = (id, label, value, open, show) => { const b = $(id); b.style.display = show ? '' : 'none'; b.querySelector('small').textContent = label; b.querySelector('b').textContent = value || t('tapChoose'); b.classList.toggle('empty', !value); b.setAttribute('aria-expanded', String(open)); };
   const mr0 = route();
   setRow('rowArea', t('rowArea'), ui.areaDone ? sel.area : '', step === 'area', true);
+  $('rowArea').classList.toggle('compact', !ui.areaDone); // small on a first visit, normal once an area is chosen
   setRow('rowSec', t('rowSec'), ui.secDone || sel.sec ? (sel.sec || t('allSecs', {town})) : (ui.areaDone ? '' : t('allSecs', {town})), step === 'sec', !!secs.length);
   setRow('rowBus', t('rowBus'), mr0 ? mr0.code + ' · ' + dirName(mr0, sel.dir) : '', step === 'bus', !!mr0); // the bus row always shows, in blue
   $('crumbs').hidden = true; $('stepHint').hidden = true;
@@ -588,6 +638,7 @@ function renderRoutes(){
   $('routeSecs').textContent = r && routeSecs(r).length ? t('goesThrough', {list: fmtSecs(sel.dir === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r))}) : '';
   $('routeSecs').hidden = true; // the picked bus already shows its sections
   $('day').value = day;
+  renderFeedback();
   if (!r) { $('routeMore').hidden = true; $('altsBox').hidden = true; $('trip').hidden = true; $('dir').innerHTML=''; $('mystop').innerHTML=''; $('strip').innerHTML=''; renderMap(); renderSign(); return; }
   const first = r.stops[0], last = r.stops[r.stops.length-1];
   if (r.circle) { sel.dir = 'out'; $('dir').innerHTML = `<option value="out">${esc(t('circle'))}</option>`; $('dir').disabled = true; }
