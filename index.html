@@ -89,6 +89,11 @@ select,input,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;bo
 .sign.calm b .soft{display:block;font-size:.6em;font-weight:500;opacity:.8}
 .sign.calm .note{font-size:16px;line-height:1.5;opacity:.95;white-space:pre-line}
 .sign .note{font-size:14px;opacity:.85}
+.cdl[hidden],.cdback[hidden]{display:none!important}
+.cdl{display:block;margin:6px 0 2px;font:700 26px/1.1 'Courier New',ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#7ef0c4;text-shadow:0 0 8px rgba(126,240,196,.35)}
+.cdl small{display:block;font:600 12px Inter,sans-serif;letter-spacing:.02em;color:rgba(255,255,255,.75);text-shadow:none;margin-bottom:2px}
+.cdback{display:block;width:max-content;margin-top:10px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:7px 14px;font:700 14px Inter,sans-serif;cursor:pointer}
+.stimes .tl span[data-t]{cursor:pointer}.stimes .tl span[data-t]:hover{background:rgba(255,255,255,.24)}.stimes .tl span.watch{outline:2px solid #7ef0c4}
 .stimes{margin-top:14px;border-top:1px solid rgba(255,255,255,.18);padding-top:10px;cursor:default}
 .stimes summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding:4px 0}
 .stimes summary::-webkit-details-marker{display:none}
@@ -277,6 +282,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .mexp .sl small{color:#4b5b62;font-size:12px;margin-bottom:4px}
 .mexp .sl button{display:flex;align-items:center;gap:8px;text-align:left;border:0;border-bottom:1px solid #f0f3f4;background:none;padding:7px 2px;font:500 13px Inter,sans-serif;color:#14232a;cursor:pointer;min-height:38px}
 .mexp .sl button:hover{background:#eef5fc}
+.mexp .sl span,.mexp .rl span{display:block;min-width:0}.mexp .sl small,.mexp .rl small{display:block;font-size:11.5px;color:#0b6e74;font-weight:600;margin-top:1px}
 .mexp .sl i{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #1c7ed6;color:#1c7ed6;display:grid;place-items:center;font:700 10.5px Inter,sans-serif}
 #lmap.xfocus .own{opacity:.12}
 #lmap.xfocus .bz-pin,#lmap.xfocus .bz-me{opacity:.45}
@@ -341,7 +347,9 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <small id="signTop">Next bus at your stop</small>
     <div class="seek" id="seek" hidden aria-hidden="true"><div class="road"><i></i><i></i><i></i><i></i><i></i></div><span class="pole"></span><span class="puff"></span><svg class="sbus" viewBox="0 0 40 30"><rect x="2" y="2" width="36" height="20" rx="6" fill="#ff5a3c"/><rect x="6" y="6" width="9" height="7" rx="2" fill="#fff"/><rect x="17" y="6" width="9" height="7" rx="2" fill="#fff"/><rect x="29" y="6" width="6" height="12" rx="1.5" fill="#ffe3dc"/><rect x="34" y="16" width="4" height="3" rx="1" fill="#ffd43b"/><g class="wh"><circle cx="11" cy="24" r="4" fill="#fff"/><path d="M11 21v6M8 24h6" stroke="#06333a" stroke-width="1.2"/></g><g class="wh"><circle cx="29" cy="24" r="4" fill="#fff"/><path d="M29 21v6M26 24h6" stroke="#06333a" stroke-width="1.2"/></g></svg></div>
     <b id="eta">…</b>
+    <span class="cdl" id="cdLine" aria-live="off" hidden></span>
     <span class="note" id="signNote" data-t="loading">Loading routes…</span>
+    <button type="button" class="cdback" id="cdBack" hidden></button>
     <details class="stimes" id="signTimes" hidden><summary></summary><div class="tl"></div></details>
     <span class="later" id="laterHint" hidden></span>
   </section>
@@ -949,10 +957,12 @@ function setTiles(){
 // Explore: every route faintly, area names on top; hover or tap to light up the buses that go there
 let LX = null, xLines = {}, xPinned = null, mapExplore = true, LXS = null, xArmed = null, xFocus = null;
 try { mapExplore = localStorage.getItem('hamba-explore') !== 'off'; } catch (e) {}
+Object.assign(I18N.en, {mapNext: 'next: {times}', mapPicked: 'Bus {code} from {stop} is now your stop · {next}'});
+Object.assign(I18N.zu, {mapNext: 'elilandelayo: {times}', mapPicked: 'Ibhasi {code} e-{stop} manje yisitobhi sakho · {next}'});
 Object.assign(I18N.en, {allStopsTap: 'All {n} stops on this route. Tap a stop to start there.'});
 Object.assign(I18N.zu, {allStopsTap: 'Zonke izitobhi ezingu-{n} kulo mzila. Thinta isitobhi ukuze uqale lapho.'});
-Object.assign(I18N.en, {tapAgainStart: 'Tap again to make this my stop', tapStopHint: 'Tap a stop on the blue line to see its name. Tap it again to start there.'});
-Object.assign(I18N.zu, {tapAgainStart: 'Thinta futhi ukuze kube yisitobhi sami', tapStopHint: 'Thinta isitobhi emugqeni oluhlaza ukubona igama laso. Siphinde usithinte ukuze uqale lapho.'});
+Object.assign(I18N.en, {tapAgainStart: 'Tap again to make this my stop', tapStopHint: 'Tap a stop on the blue line to see its bus times and make it your stop.'});
+Object.assign(I18N.zu, {tapAgainStart: 'Thinta futhi ukuze kube yisitobhi sami', tapStopHint: 'Thinta isitobhi emugqeni oluhlaza ukubona izikhathi zamabhasi futhi kube yisitobhi sakho.'});
 Object.assign(I18N.en, {allSecs: 'All of {town}', goesThrough: 'Goes through: {list}'});
 Object.assign(I18N.zu, {allSecs: 'Yonke i-{town}', goesThrough: 'Idlula e-{list}'});
 Object.assign(I18N.en, {exploreBtn: 'Show all routes and areas', busesThrough: 'Buses through {area}', busesThroughN: '{n} bus routes go through here. Tap one to use it.', useThisBus: 'Use this bus', routeLine: 'Bus {code}: {name}', cbdArea: 'City (Durban CBD)', closeX: 'Close'});
@@ -1009,13 +1019,13 @@ function showXStops(o){
     m.on('click', e => {
       if (L.DomEvent && L.DomEvent.stopPropagation) L.DomEvent.stopPropagation(e);
       if (picking) { placeChosen(p[0], p[1]); return; }
-      if (xArmed === o.id + '|' + j) { useRoute(o, null, j); return; }
-      xArmed = o.id + '|' + j;
-      if (label) LXS.removeLayer(label);
-      label = L.marker(p, {icon: busIcon(`${esc(s)}<small>${esc(t('tapAgainStart'))}</small>`, 'bz-xstop'), zIndexOffset: 1200, interactive: false}).addTo(LXS);
+      xArmed = null; useRoute(o, null, j);
     });
   });
 }
+// the next few buses of one route at one of its stops (towards its far end; from the last stop, back again)
+function busesNextAt(o, j){ const d = o.circle || j < o.stops.length - 1 ? 'out' : 'in', n = nowMin(); return timesOnDir(o, j, today(), d).filter(x => x >= n).slice(0, 3); }
+const nextTxt = (o, j) => { const ts = busesNextAt(o, j); return ts.length ? t('mapNext', {times: ts.map(fmt).join(', ')}) : t('planNoMore'); };
 function useRoute(o, near, kk){
   const sh = shapeOf(o); let k = kk === undefined ? 0 : kk, bd = 1e9;
   if (kk === undefined && sh && near) o.stops.forEach((_, i) => { const d = geoKm(posAt(sh, off(o, i, 'out')), near); if (d < bd) { bd = d; k = i; } });
@@ -1023,18 +1033,20 @@ function useRoute(o, near, kk){
   sel.route = o.id; sel.stop = k; sel.dir = k < o.stops.length - 1 ? 'out' : 'in'; sel.dest = -1; sel.useMe = false;
   xPinned = null; xPanel(null); clearXStops(); if (LM) LM._bzKey = null;
   saveSel(); renderRoutes(); startSearch();
+  toast(t('mapPicked', {code: o.code, stop: shortName(o.stops[k]), next: nextTxt(o, k)}));
 }
 function xPanel(info){
   const p = $('mexp'); if (!p) return;
   const ui = document.querySelector('.mui'); if (ui) ui.classList.toggle('xopen', !!info);
   if (!info) { p.hidden = true; p.innerHTML = ''; return; }
   p.innerHTML = `<button type="button" class="x" id="mexpX" aria-label="${esc(t('closeX'))}">×</button><b>${esc(info.title)}</b>${info.sub ? `<span>${esc(info.sub)}</span>` : ''}<div class="rl">` +
-    info.list.map((o, i) => `<button type="button" data-i="${i}"><em>${esc(o.code)}</em>${esc(shortName(o.stops[0]))} – ${esc(shortName(o.stops[o.stops.length-1]))}</button>`).join('') + '</div>';
+    info.list.map((o, i) => { let k = 0, bd = 1e9; const sh = shapeOf(o); if (sh && info.near) o.stops.forEach((_, j) => { const d = geoKm(posAt(sh, off(o, j, 'out')), info.near); if (d < bd) { bd = d; k = j; } });
+      return `<button type="button" data-i="${i}"><em>${esc(o.code)}</em><span>${esc(shortName(o.stops[0]))} – ${esc(shortName(o.stops[o.stops.length-1]))}<small>${esc(info.near ? shortName(o.stops[k]) + ': ' : '')}${esc(nextTxt(o, k))}</small></span></button>`; }).join('') + '</div>';
   p.hidden = false;
   $('mexpX').addEventListener('click', endFocus);
   if (info.stopsOf) {
     const o = info.stopsOf, list = document.createElement('div'); list.className = 'sl';
-    list.innerHTML = `<small>${esc(t('allStopsTap', {n: o.stops.length}))}</small>` + o.stops.map((s, j) => `<button type="button" data-j="${j}"><i>${j + 1}</i>${esc(s)}</button>`).join('');
+    list.innerHTML = `<small>${esc(t('allStopsTap', {n: o.stops.length}))}</small>` + o.stops.map((s, j) => `<button type="button" data-j="${j}"><i>${j + 1}</i><span>${esc(s)}<small>${esc(nextTxt(o, j))}</small></span></button>`).join('');
     p.appendChild(list);
     list.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { setFocus(null); useRoute(o, null, Number(b.dataset.j)); }));
   }
@@ -1522,7 +1534,7 @@ function mergedOn(k){
 }
 function dayLabel(k){ return k === 0 ? I18N[lang].days[new Date().getDay()] : k === 1 ? t('tomorrow') : I18N[lang].days[new Date(Date.now() + k*86400000).getDay()]; }
 function mergedNextDay(){
-  for (let k = 1; k <= 7; k++) { const m = mergedOn(k); if (m.length) return {t: m[0].t, code: m[0].code, name: dayLabel(k)}; }
+  for (let k = 1; k <= 7; k++) { const m = mergedOn(k); if (m.length) return {t: m[0].t, code: m[0].code, name: dayLabel(k), k}; }
   return null;
 }
 Object.assign(I18N.en, {todayTimes: "Today's bus times at your stop", pickTimeDay: 'Choose a time or another day'});
@@ -1531,7 +1543,7 @@ Object.assign(I18N.zu, {todayTimes: 'Izikhathi zamabhasi zanamuhla esitobhini sa
 function showTodayDrop(mt, n, nx){
   const box = $('signTimes'), r = route(); if (!mt.length) return;
   box.querySelector('summary').textContent = t('todayTimes');
-  box.querySelector('.tl').innerHTML = mt.map(x => `<span class="${x.t < n ? 'gone' : ''}${x.t === nx ? ' nx' : ''}">${fmt(x.t)}${r && x.code !== r.code ? `<small>${esc(x.code)}</small>` : ''}</span>`).join('')
+  box.querySelector('.tl').innerHTML = mt.map(x => `<span class="${x.t < n ? 'gone' : ''}${x.t === nx ? ' nx' : ''}${isWatched(0, x.t) ? ' watch' : ''}"${x.t >= n ? ` data-k="0" data-t="${x.t}" role="button" tabindex="0"` : ''}>${fmt(x.t)}${r && x.code !== r.code ? `<small>${esc(x.code)}</small>` : ''}</span>`).join('')
     + `<button type="button" class="more">${esc(t('pickTimeDay'))} ›</button>`;
   box.hidden = false; $('laterHint').hidden = true;
 }
@@ -1541,7 +1553,7 @@ function showSignTimes(r, i, fromToday){
     const m = mergedOn(k);
     if (!m.length) continue;
     box.querySelector('summary').textContent = t('stopTimes', {day: dayLabel(k)});
-    box.querySelector('.tl').innerHTML = [...new Set(m.map(x => x.t))].map(x => `<span>${fmt(x)}</span>`).join('') + `<button type="button" class="more">${esc(t('pickTimeDay'))} ›</button>`;
+    const n0 = nowMin(); box.querySelector('.tl').innerHTML = [...new Set(m.map(x => x.t))].map(x => (k === 0 && x < n0) ? `<span class="gone">${fmt(x)}</span>` : `<span class="${isWatched(k, x) ? 'watch' : ''}" data-k="${k}" data-t="${x}" role="button" tabindex="0">${fmt(x)}</span>`).join('') + `<button type="button" class="more">${esc(t('pickTimeDay'))} ›</button>`;
     box.hidden = false; $('laterHint').hidden = true; return;
   }
 }
@@ -1601,19 +1613,41 @@ function startSearch(){
   }, reduce ? 600 : 5100);
 }
 function cdText(){
-  const s = Math.max(0, Math.round((cdTarget - Date.now())/1000)), hh = Math.floor(s/3600), mm = Math.floor(s%3600/60), ss = s%60;
+  const s = Math.max(0, Math.round((cdTarget - Date.now())/1000)), dd = Math.floor(s/86400), hh = Math.floor(s%86400/3600), mm = Math.floor(s%3600/60), ss = s%60;
   const p2 = v => String(v).padStart(2,'0');
-  return hh ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
+  const clock = (dd || hh) ? `${hh}:${p2(mm)}:${p2(ss)}` : `${p2(mm)}:${p2(ss)}`;
+  return dd ? t(dd === 1 ? 'cdDay1' : 'cdDays', {n: dd, clock: `${p2(hh)}:${p2(mm)}:${p2(ss)}`}) : clock;
 }
+// a live digital countdown under the big time, to any bus: the next one, tomorrow's first, or one the person tapped
+let watchBus = null;
+const isWatched = (k, x) => !!watchBus && watchBus.k === k && watchBus.t === x && watchBus.route === sel.route && watchBus.stop === sel.stop && watchBus.dir === sel.dir;
+function setCd(k, tmin){
+  const mid = new Date(); mid.setHours(0, 0, 0, 0); mid.setDate(mid.getDate() + k);
+  cdTarget = mid.getTime() + tmin * 60000;
+  $('cdLine').innerHTML = `<small>${esc(t('cdLeftLabel'))}</small>${esc(cdText())}`; $('cdLine').hidden = false;
+}
+Object.assign(I18N.en, {cdLeftLabel: 'Countdown to this bus', cdDay1: '1 day {clock}', cdDays: '{n} days {clock}', watchTop: 'The bus you picked: {day}', watchNote: 'Bus {code} from {stop}', watchBack: '‹ Back to the next bus'});
+Object.assign(I18N.zu, {cdLeftLabel: 'Isikhathi esisele kuleli bhasi', cdDay1: 'usuku olu-1 {clock}', cdDays: 'izinsuku ezingu-{n} {clock}', watchTop: 'Ibhasi olikhethile: {day}', watchNote: 'Ibhasi {code} lisuka e-{stop}', watchBack: '‹ Buyela ebhasini elilandelayo'});
 Object.assign(I18N.en, {mayStill: 'Bus due now: may still be coming', window: 'Expect it {a}–{b}', lateNote: 'buses can run up to 15 min late', thenNext: 'Next bus after that: {t} ({w})'});
 Object.assign(I18N.zu, {mayStill: 'Ibhasi bekufanele lifike: lisengafika', window: 'Lilindele phakathi kuka-{a} no-{b}', lateNote: 'amabhasi angephuza kuze kube yimizuzu engu-15', thenNext: 'Ibhasi elilandela lelo: {t} ({w})'});
 function renderSign(){
-  cdTarget = null;
+  cdTarget = null; $('cdLine').hidden = true; $('cdBack').hidden = true;
   if (searching) { $('sign').classList.remove('calm'); $('signTop').textContent = t('finding'); $('signNote').textContent = t('findingSub'); const r0 = route(); $('code').textContent = r0 ? r0.code : '–'; return; }
   const r = route(); $('sign').classList.remove('calm'); $('signTimes').hidden = true;
   $('laterHint').hidden = !r; $('laterHint').textContent = t('tapLater');
   if (!r) { $('eta').textContent = routes.length ? t('pickRoute') : '–'; $('signNote').textContent = routes.length ? t('chooseBus') : t('noRoutes'); $('code').textContent='–'; return; }
   $('code').textContent = r.code;
+  // a bus the person tapped in the times list: count down to that one until it leaves
+  if (watchBus && !(watchBus.route === sel.route && watchBus.stop === sel.stop && watchBus.dir === sel.dir)) watchBus = null;
+  if (watchBus) { const mid = new Date(); mid.setHours(0, 0, 0, 0); mid.setDate(mid.getDate() + watchBus.k); if (mid.getTime() + watchBus.t * 60000 <= Date.now()) watchBus = null; }
+  if (watchBus) {
+    const w = watchBus; $('sign').classList.remove('calm'); $('code').textContent = w.code || r.code;
+    $('signTop').textContent = t('watchTop', {day: w.k === 0 ? t('today') : dayLabel(w.k)}); $('eta').textContent = fmt(w.t);
+    setCd(w.k, w.t); $('signNote').textContent = t('watchNote', {code: w.code || r.code, stop: r.stops[sel.stop].replace(/ · .*$/, '')});
+    $('cdBack').textContent = t('watchBack'); $('cdBack').hidden = false;
+    if (w.k === 0) { const mt = mergedOn(0); if (mt.length) showTodayDrop(mt, nowMin(), -1); } else showSignTimes(r, sel.stop, false);
+    return;
+  }
   const e = estimate();
   if (!e) {
     const mt = mergedOn(0), ts = mt.map(x => x.t), n = nowMin(), nxi = ts.findIndex(t => t >= n), nx = nxi < 0 ? undefined : ts[nxi];
@@ -1621,9 +1655,11 @@ function renderSign(){
     // After midnight and more than an hour before the first bus: a warm "done for tonight" message
     if (new Date().getHours() < 5 && (nx === undefined || nx - n > 60)) {
       let when = '';
-      if (nx !== undefined) when = t('nightThisMorning', {t: fmt(nx)});
-      else { const nd = mergedNextDay(); if (nd) when = t('nightOther', {day: nd.name, t: fmt(nd.t)}); }
+      let cdk = null;
+      if (nx !== undefined) { when = t('nightThisMorning', {t: fmt(nx)}); cdk = [0, nx]; }
+      else { const nd = mergedNextDay(); if (nd) { when = t('nightOther', {day: nd.name, t: fmt(nd.t)}); cdk = [nd.k, nd.t]; } }
       calm(t('nextBus'), t('nightBig'), (when || t('nightUnknown')) + '\n' + t('nightBye'));
+      if (cdk) setCd(cdk[0], cdk[1]);
       showSignTimes(r, sel.stop, nx !== undefined);
       return;
     }
@@ -1640,6 +1676,7 @@ function renderSign(){
       $('signTop').textContent = t('nextSched');
       $('eta').textContent = fmt(nx);
       $('signNote').textContent = (wait <= 1 ? t('dueNow') : wait < 60 ? t('inMin', {n: wait}) : t('inHour', {h: Math.floor(wait/60), m: wait%60})) + ' · ' + t('fromTimetable');
+      setCd(0, nx);
       showTodayDrop(mt, n, nx);
       return;
     }
@@ -1648,8 +1685,9 @@ function renderSign(){
       const has = ['weekday','saturday','sunday'].filter(d => ((r.departures[sel.dir] || {})[d] || []).length);
       const nd = mergedNextDay();
       const next = nd ? t('nextBusOn', {day: nd.name, t: fmt(nd.t)}) : '';
-      if (!ts.length) { calm(t('nextBus'), t('noTimesToday'), next || t('noTimetableDir')); showSignTimes(r, sel.stop, false); return; }
+      if (!ts.length) { calm(t('nextBus'), t('noTimesToday'), next || t('noTimetableDir')); if (nd) setCd(nd.k, nd.t); showSignTimes(r, sel.stop, false); return; }
       calm(t('nextBus'), t('noBuses'), t('lastLeft', {t: fmt(ts[ts.length - 1])}) + (next ? '\n' + next : ''));
+      if (nd) setCd(nd.k, nd.t);
       showSignTimes(r, sel.stop, false);
       return;
     }
@@ -1784,8 +1822,13 @@ $('lang').value = lang;
 $('lang').addEventListener('change', e => { lang = I18N[e.target.value] ? e.target.value : 'en'; try { localStorage.setItem('hamba-lang', lang); } catch (err) {} applyStatic(); renderRoutes(); });
 applyStatic();
 setInterval(() => { renderStrip(); renderSign(); renderAlts(); }, 30000);
-setInterval(() => { if (cdTarget === null) return; if (cdTarget - Date.now() <= 0) { renderSign(); return; } $('eta').textContent = cdText(); }, 1000);
+setInterval(() => { if (cdTarget === null) return; if (cdTarget - Date.now() <= 0) { renderSign(); return; } const c = $('cdLine'); if (!c.hidden && c.lastChild) c.lastChild.textContent = cdText(); }, 1000);
 
+$('signTimes').addEventListener('click', e => { const sp = e.target.closest('.tl span[data-t]');
+  if (sp && route()) { e.stopPropagation(); const r = route(), k = Number(sp.dataset.k), tm = Number(sp.dataset.t), code = (sp.querySelector('small') || {}).textContent || r.code;
+    watchBus = {k, t: tm, code, route: sel.route, stop: sel.stop, dir: sel.dir}; $('signTimes').open = false; renderSign(); $('sign').scrollIntoView({behavior: 'smooth', block: 'start'}); return; } });
+$('signTimes').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.tl span[data-t]')) { e.preventDefault(); e.target.click(); } });
+$('cdBack').addEventListener('click', e => { e.stopPropagation(); watchBus = null; renderSign(); });
 $('signTimes').addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.more') && route()) { tsAt = null; openTimes(0); } });
 $('sign').addEventListener('click', e => { if (e.target.closest('.stimes')) return; if (route()) { tsAt = null; openTimes(0); } });
 $('tsClose').addEventListener('click', closeTimes);
