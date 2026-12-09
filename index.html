@@ -35,6 +35,12 @@ header p{margin:2px 0 0;font-size:14px;opacity:.85}
 main{max-width:640px;margin:auto;padding:16px max(4vw,16px) 48px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 15px Inter,sans-serif;min-height:44px;cursor:pointer}
+#routes.grouped{display:block;overflow:visible;padding:0}
+.rg{border:1.5px solid var(--line);border-radius:12px;margin:0 0 6px;background:var(--bg)}
+.rg summary{padding:10px 12px;font:700 14px Inter,sans-serif;color:var(--sea);cursor:pointer;min-height:42px;display:flex;align-items:center;gap:6px}
+.rg summary span{font-weight:500;color:var(--soft)}
+.rg .rgc{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
+#routes.grouped .chip{white-space:normal;text-align:left;flex:0 1 auto;max-width:100%;min-width:0;overflow-wrap:anywhere}
 #routes .chip{font-size:13.5px;font-weight:500;padding:6px 12px;min-height:36px;border-width:1.5px}
 #secs .chip{font-size:13.5px;padding:5px 12px;min-height:36px;border-width:1.5px;border-color:var(--sea);color:var(--sea)}#secs .chip[aria-pressed=true]{background:#e3f1f2;color:var(--ink);border-color:var(--sea)}
 #routes .chip .secl{display:block;font-size:11.5px;opacity:.75;margin-top:2px;font-weight:600}#routes .chip[aria-pressed=true] .secl{opacity:.9}
@@ -456,14 +462,18 @@ function zonesOf(r){
   if (zoneCache.has(r.id)) return zoneCache.get(r.id);
   const sh = shapeOf(r), z = r.stops.map((s, i) => {
     const n = NAMED.find(([, re]) => re.test(s)); if (n) return n[0];
-    if (!sh || /Durban CBD/.test(s)) return null;
-    const p = posAt(sh, off(r, i, 'out')); let best = null, bd = 1e9;
+    if (CBD_RX.test(s)) return 'City Centre';
+    if (!sh) return null;
+    const p = posAt(sh, off(r, i, 'out'));
+    if (p[0] >= -29.875 && p[0] <= -29.838 && p[1] >= 31.005 && p[1] <= 31.05) return 'City Centre'; let best = null, bd = 1e9;
     ZONES.forEach(([name, la, lo, rad]) => { const d = geoKm(p, [la, lo]); if (d <= rad && d < bd) { bd = d; best = name; } });
     return best;
   });
   zoneCache.set(r.id, z); return z;
 }
-const PASS = [...new Set(ZONES.map(z => z[0]).concat(NAMED.map(n => n[0])))].map(name => ({name}));
+// town: the named ranks and streets of the CBD, or anywhere inside the CBD's streets on the map
+const CBD_RX = /Durban CBD|Soldiers Way|Pine Street Rank|West Street Rank|Market Rd|Warwick Ave|Grey St|Point \(Water|Victoria|Workshop|Durban Station|NMR Ave|Brickhill|Somtseu|Aliwal|Commercial Rd|Berea Station|Field St|Albert St|Smith St|Anton Lembede|Dr Pixley/;
+const PASS = [...new Set(ZONES.map(z => z[0]).concat(NAMED.map(n => n[0]), ['City Centre']))].map(name => ({name}));
 const passes = (r, a) => r.area !== a && zonesOf(r).includes(a);
 // the stop to start from when a bus is picked under an area it passes: the first stop of that area (the last one if it is near the end of the route)
 const areaStop0 = (r, a) => { if (r.area === a) return 0; const z = zonesOf(r), named = r.stops.findIndex(s => /\(Red Hill\)/.test(s) && a.startsWith('Red Hill')); if (named >= 0) return named; const i = z.indexOf(a), j = z.lastIndexOf(a); if (i < 0) return 0; return i > (r.stops.length - 1) / 2 ? j : i; };
@@ -513,9 +523,18 @@ function renderRoutes(){
   $('secs').style.display = secs.length ? '' : 'none';
   $('secs').innerHTML = secs.length ? `<button class="chip" data-sec="" aria-pressed="${!sel.sec}">${esc(t('allSecs', {town}))}</button>` + secs.map(x => `<button class="chip" data-sec="${esc(x)}" aria-pressed="${x===sel.sec}">${esc(x)}</button>`).join('') : '';
   const inArea = sel.sec ? routes.filter(r => routeSecs(r).includes(sel.sec)).sort((a, b) => (b.area === sel.area) - (a.area === sel.area))
-    : routes.filter(r => r.area === sel.area).concat(routes.filter(r => passes(r, sel.area)));
+    : routes.filter(r => r.area === sel.area).concat(routes.filter(r => passes(r, sel.area)).map(r => ({r, n: dirName(r, areaDir(r, areaStop(r, sel.area)))})).sort((a, b) => a.n.split(' – ').pop().localeCompare(b.n.split(' – ').pop()) || a.n.localeCompare(b.n)).map(x => x.r));
   if (!inArea.some(r => r.id === sel.route) && inArea.length) { sel.route = inArea[0].id; sel.stop = areaStop(inArea[0], sel.area); sel.dir = areaDir(inArea[0], sel.stop); }
-  $('routes').innerHTML = inArea.map(r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.id === sel.route ? dirName(r, sel.dir) : r.name)}${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(r.id === sel.route && sel.dir === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r)))}</small>` : ''}</button>`).join('');
+  const dirFrom = r => r.id === sel.route ? sel.dir : (r.area === sel.area && !sel.sec) ? 'out' : areaDir(r, areaStop(r, sel.area));
+  const chip = r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.id === sel.route ? dirName(r, sel.dir) : r.area !== sel.area && !sel.sec ? dirName(r, dirFrom(r)) : r.name)}${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(dirFrom(r) === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r)))}</small>` : ''}</button>`;
+  const grouped = inArea.length > 6;
+  $('routes').classList.toggle('grouped', grouped);
+  if (!grouped) $('routes').innerHTML = inArea.map(chip).join('');
+  else {
+    const gs = {}; inArea.forEach(r => { const g = waySide(r, dirFrom(r)); (gs[g] = gs[g] || []).push(r); });
+    const mine = Object.keys(gs).find(g => gs[g].some(r => r.id === sel.route));
+    $('routes').innerHTML = WAY_ORDER.filter(g => gs[g]).map(g => `<details class="rg"${g === mine ? ' open' : ''}><summary>${esc(t(g))} <span>(${gs[g].length})</span></summary><div class="rgc">${gs[g].map(chip).join('')}</div></details>`).join('');
+  }
   const r = route();
   $('routeNote').textContent = r && r.note ? (!r.circle && sel.dir === 'in' ? (wayText(r, 'in', true) || t('dirBackShort', {from: shortName(r.stops[r.stops.length - 1]), to: shortName(r.stops[0])})) : (r.note.match(/^.*?[.!?](\s|$)/) || [r.note])[0].trim()) : '';
   $('routeSecs').textContent = r && routeSecs(r).length ? t('goesThrough', {list: fmtSecs(sel.dir === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r))}) : '';
@@ -874,7 +893,7 @@ function stopInPlace(r, i, c){
   if (c.rad) { const p = stopPos(r, i); return !!p && geoKm(p, c.pos) <= c.rad; }
   if (c.kind === 'kSec') return stopSecs(r)[i].includes(c.label);
   if (c.kind === 'kStop') return st.replace(/ · .*$/, '') === c.label;
-  if (c.cbd) return /Durban CBD/.test(st);
+  if (c.cbd) return zonesOf(r)[i] === 'City Centre';
   if (c.group) return c.group.some(g => stopInPlace(r, i, {kind: 'kArea', label: g}));
   if (c.kind === 'kArea') { const z = zonesOf(r)[i]; return z === c.label || (r.area === c.label && i === 0); }
   const p = stopPos(r, i); return !!p && geoKm(p, c.pos) <= 1.0; // an address: a stop within about 1 km
@@ -887,7 +906,7 @@ function tripOn(r, places, dir){
   // get on at the last stop of the first place before the bus reaches the second place
   // (for a place matched by distance: the stop closest to it, and likewise for getting off)
   const c0 = places[0], cN = places[places.length - 1], dTo = (x, c) => geoKm(stopPos(r, idx[x]) || c.pos, c.pos);
-  let b = at[0]; for (let x = at[0] + 1; x < at[1]; x++) if (stopInPlace(r, idx[x], c0) && (!c0.rad || dTo(x, c0) < dTo(b, c0))) b = x;
+  let b = at[0]; if (!c0.cbd) for (let x = at[0] + 1; x < at[1]; x++) if (stopInPlace(r, idx[x], c0) && (!c0.rad || dTo(x, c0) < dTo(b, c0))) b = x; // in town: get on at the first town stop (usually the rank)
   let e = at[at.length - 1];
   if (cN.rad) for (let x = e + 1; x < idx.length; x++) if (stopInPlace(r, idx[x], cN) && dTo(x, cN) < dTo(e, cN)) e = x;
   return {r, dir, board: idx[b], alight: idx[e],
@@ -1044,7 +1063,7 @@ function areaList(){
 }
 function routesThrough(a){
   if (a.sec) return routes.filter(r => shapeOf(r) && routeSecs(r).includes(a.sec));
-  return routes.filter(r => shapeOf(r) && (a.name === '__cbd' ? r.stops.some(s => /Durban CBD/.test(s)) : (r.area === a.name || zonesOf(r).includes(a.name))));
+  return routes.filter(r => shapeOf(r) && (a.name === '__cbd' ? zonesOf(r).includes('City Centre') : (r.area === a.name || zonesOf(r).includes(a.name))));
 }
 function xStyle(ids){
   const on = ids ? new Set(ids) : null;
@@ -1298,17 +1317,28 @@ function kmBetween(sh, a, b){
 }
 Object.assign(I18N.en, {thisBus: 'This bus ({code})', otherTowards: 'Other buses towards {stop}', busNext: 'Bus {code} · next {t}', noneLeft: 'none left today'});
 Object.assign(I18N.zu, {thisBus: 'Leli bhasi ({code})', otherTowards: 'Amanye amabhasi aya e-{stop}', busNext: 'Ibhasi {code} · elilandelayo {t}', noneLeft: 'awekho namuhla'});
-Object.assign(I18N.en, {wayTown: 'To town: Durban CBD, Point, Berea', wayNorth: 'North: Gateway, Umhlanga, La Lucia, Phoenix', waySouth: 'South: Prospecton, Jacobs, Mobeni, Umlazi', wayWest: 'West: Westville, Pinetown, Westmead', wayLocal: 'KwaMashu, Inanda, Ntuzuma, Newlands', wayOther: 'Other places', busTo: 'Bus {code} to {to}', viaWord: 'via {via}', nextWord: 'next {t}', thisBusTag: '(this bus)'});
-Object.assign(I18N.zu, {wayTown: 'Edolobheni: Durban CBD, Point, Berea', wayNorth: 'Enyakatho: Gateway, Umhlanga, La Lucia, Phoenix', waySouth: 'Eningizimu: Prospecton, Jacobs, Mobeni, Umlazi', wayWest: 'Entshonalanga: Westville, Pinetown, Westmead', wayLocal: 'KwaMashu, Inanda, Ntuzuma, Newlands', wayOther: 'Ezinye izindawo', busTo: 'Ibhasi {code} eya e-{to}', viaWord: 'ngo-{via}', nextWord: 'elilandelayo {t}', thisBusTag: '(leli bhasi)'});
+Object.assign(I18N.en, {wayTown: 'Towards town: CBD, Point, Berea', wayBluff: 'Towards the Bluff side: Jacobs, Bluff, Marine Garage, Mobeni, Prospecton', waySouth: 'Towards Umlazi, Lamontville & Chatsworth', wayLocal: 'Towards KwaMashu, Ntuzuma, Inanda & Newlands', wayNorth: 'Towards Umhlanga & the north: Red Hill, Durban North, La Lucia, Phoenix', wayWest: 'Towards Pinetown, Westville & inland', wayCircle: 'Round trips', wayOther: 'Other places', busTo: 'Bus {code} to {to}', viaWord: 'via {via}', nextWord: 'next {t}', thisBusTag: '(this bus)'});
+Object.assign(I18N.zu, {wayTown: 'Ebheke edolobheni: CBD, Point, Berea', wayBluff: 'Ebheke e-Bluff: Jacobs, Bluff, Marine Garage, Mobeni, Prospecton', waySouth: 'Ebheke eMlazi, eLamontville nase-Chatsworth', wayLocal: 'Ebheke KwaMashu, eNtuzuma, e-Inanda nase-Newlands', wayNorth: 'Ebheke eMhlanga nasenyakatho: Red Hill, Durban North, La Lucia, Phoenix', wayWest: 'Ebheke ePinetown, eWestville nangaphakathi', wayCircle: 'Uhambo oluzungezayo', wayOther: 'Ezinye izindawo', busTo: 'Ibhasi {code} eya e-{to}', viaWord: 'ngo-{via}', nextWord: 'elilandelayo {t}', thisBusTag: '(leli bhasi)'});
 // which way a bus heads from here, judged by where it ends up
+// Which way a bus heads, from the place it ends up: town, the Bluff side, Umlazi and the south, the townships up north, Umhlanga and the north, or inland
+const WAYS = [
+  ['wayLocal', /KwaMashu|Inanda|Ntuzuma|Gwala|Newlands|Basa|Besters|Bhambayi|Amaoti|Lindelani|NCP Chemicals/i],
+  ['wayNorth', /Umhlanga|La Lucia|Gateway|Hypermarket|Durban North|Glen Anil|Phoenix|Edgecombe|Beachway|Virginia|Red ?hill|Avoca|Morningside|Kensington/i],
+  ['wayBluff', /Bluff|Fynnland|Jacobs|Marine Garage|Refinery|Wentworth|Bayhead|Containers|Brighton|Island View|Mobeni|Clairwood|Prospecton|Sapref|Rossburgh/i],
+  ['waySouth', /Umlazi|Lamontville|Gijima|Mshiyeni|Chatsworth|Chiltern|Hillview|Monty Naicker|Woodhaven|Woodlands|Isipingo|Merebank|Montclair/i],
+  ['wayWest', /Pinetown|Westmead|Westville|Mahogany|Luthuli|Varsity|Pavilion|Clermont|KwaDabeka|New Germany|Kyalami|Chesterville|Mt Vernon|Malvern|Queensburgh|Queensmead/i],
+  ['wayTown', /Durban CBD|City|Point|Pine Street|Soldiers Way|West Street|Market|Warwick|Victoria|Berea|Ridge Road|Kent Rd|Musgrave|Overport|Sydenham|Umbilo|Glenwood|Glenmore|Manor Gardens|King Edward|Girls' High|Botanic|Albert Park|Tollgate|South Beach|Suncoast|uShaka|Durban Central|Durban Bus Terminal/i]
+];
+const WAY_AT = [['wayTown', -29.856, 31.02], ['wayBluff', -29.92, 31.005], ['waySouth', -29.95, 30.9], ['wayLocal', -29.73, 30.95], ['wayNorth', -29.75, 31.05], ['wayWest', -29.83, 30.87]];
+const WAY_ORDER = ['wayTown', 'wayBluff', 'waySouth', 'wayLocal', 'wayNorth', 'wayWest', 'wayCircle', 'wayOther'];
 function waySide(o, d){
-  const term = String(d === 'out' ? o.stops[o.stops.length-1] : o.stops[0]);
-  if (/Prospecton|Jacobs|Mobeni|Umlazi|Clairwood|Refinery|Marine Garage|Bayhead|Mshiyeni|Containers|King Edward|Isipingo|Merebank|Wentworth|Bluff|Montclair|Lamontville|Chatsworth/i.test(term)) return 'waySouth';
-  if (/Umhlanga|La Lucia|Gateway|Hypermarket|Durban North|Glen Anil|Phoenix|Edgecombe|Beachway|Virginia/i.test(term)) return 'wayNorth';
-  if (/Pinetown|Westmead|Westville|Mahogany|Luthuli|Varsity|Pavilion|Clermont|Kwadabeka|New Germany/i.test(term)) return 'wayWest';
-  if (/Durban CBD|City|Point|Pine Street|Berea|Ridge Road|Kent Rd|Musgrave|Market|Warwick|Overport|Umbilo|Glenwood/i.test(term)) return 'wayTown';
-  if (/KwaMashu|Inanda|Ntuzuma|Gwala|Newlands|Basa|Besters|Bhambayi|Amaoti|Lindelani/i.test(term)) return 'wayLocal';
-  return 'wayOther';
+  if (o.circle) return 'wayCircle';
+  const k = d === 'out' ? o.stops.length - 1 : 0, term = String(o.stops[k]);
+  const w = WAYS.find(([, re]) => re.test(term)); if (w) return w[0];
+  const sh = shapeOf(o); if (!sh) return 'wayOther';
+  const p = posAt(sh, off(o, k, 'out')); let best = 'wayOther', bd = 6;
+  WAY_AT.forEach(([g, la, lo]) => { const dd = geoKm(p, [la, lo]); if (dd < bd) { bd = dd; best = g; } });
+  return best;
 }
 Object.assign(I18N.en, {onBus: 'bus {code}', otherPlaces: 'More places from this stop · {way}'});
 Object.assign(I18N.zu, {onBus: 'ibhasi {code}', otherPlaces: 'Ezinye izindawo kusuka kulesi sitobhi · {way}'});
@@ -1324,7 +1354,7 @@ function moreDestinations(r, i){
   });
   const groups = {};
   Object.values(best).forEach(c => { const g = waySide(c.w.o, c.w.d); (groups[g] = groups[g] || []).push(c); });
-  const order = ['wayTown', 'wayNorth', 'waySouth', 'wayWest', 'wayLocal', 'wayOther'];
+  const order = WAY_ORDER;
   return order.filter(g => groups[g]).map(g => `<optgroup label="${esc(t('otherPlaces', {way: t(g)}))}">` + groups[g]
     .sort((a, b) => String(a.w.o.stops[a.k]).localeCompare(String(b.w.o.stops[b.k])))
     .map(c => `<option value="x|${esc(c.w.o.id)}|${c.w.d}|${c.w.j}|${c.k}">${esc(c.w.o.stops[c.k] + ' (' + t('onBus', {code: c.w.o.code}) + ')')}</option>`).join('') + '</optgroup>').join('');
