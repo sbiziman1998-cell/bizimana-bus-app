@@ -137,6 +137,8 @@ h2{font-size:20px;margin:28px 0 8px}
 .morebody p{margin:0 0 8px}
 .alts{padding:0 12px 4px}
 .alts h3{margin:0 0 6px;font-size:15px}
+.alts h3.agrp{margin:10px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
+.alts h3.asep{border-top:2px solid rgba(0,0,0,.25);padding-top:12px;margin-top:8px}
 .alt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(0,0,0,.08);padding:10px 2px;font:inherit;color:inherit;cursor:pointer}
 .alt:first-of-type{border-top:0}
 .alt .rc{flex:none;min-width:40px;text-align:center;font-weight:800;font-size:13px;color:#fff;background:#0b5c63;border-radius:8px;padding:4px 6px}
@@ -891,6 +893,8 @@ $('planGo').addEventListener('click', async () => {
 $('planOut').addEventListener('click', e => { const b = e.target.closest('.use'); if (!b) return; const m = planShown[Number(b.dataset.k)]; if (!m) return;
   sel.area = m.r.area; sel.sec = null; sel.route = m.r.id; sel.stop = m.board; sel.dest = m.alight; sel.dir = m.dir; sel.useMe = false; saveSel(); renderRoutes(); startSearch();
   window.scrollTo({top: 0, behavior: 'smooth'}); toast(t('planUsing', {code: m.r.code})); });
+Object.assign(I18N.en, {altSameWay: 'Same way as your bus', altOtherWay: 'Same place, different way'});
+Object.assign(I18N.zu, {altSameWay: 'Indlela efanayo nebhasi lakho', altOtherWay: 'Indawo efanayo, enye indlela'});
 Object.assign(I18N.en, {planOpen: 'Plan a trip through several places', planHelp: 'Add the places in the order you want to pass them, e.g. Inanda → KwaMashu K → Town.', planAdd: '+ Add a place', planGo: 'Find buses', planFrom: 'From (e.g. Inanda)', planVia: 'Through (e.g. KwaMashu K)', planTo: 'To (e.g. Town)', planPlaceN: 'Place {n}', planRemove: 'Remove this place', planNeed2: 'Add at least two places.', planUnknown: 'Couldn’t find “{q}”. Pick a place from the list as you type.', planNone: 'No bus goes {route} in that order. Try fewer places, or check the order.', planPartial: 'No single bus passes all of those places, but these go from {from} to {to}:', planFound: '{n} bus routes go {route}:', busTowards: 'towards {to}', planOn: 'Get on at {stop}', planNext: 'next: {times}', planNoMore: 'no more today', planOff: 'Get off at {stop}, about {min} min later', planArrive: 'arrive about {t}', planUsing: 'Showing bus {code} for your trip'});
 Object.assign(I18N.zu, {planOpen: 'Hlela uhambo ludlule ezindaweni eziningi', planHelp: 'Faka izindawo ngokulandelana ofuna ukudlula ngakho, isb. Inanda → KwaMashu K → Edolobheni.', planAdd: '+ Engeza indawo', planGo: 'Thola amabhasi', planFrom: 'Usuka (isb. Inanda)', planVia: 'Udlula (isb. KwaMashu K)', planTo: 'Uya (isb. Edolobheni)', planPlaceN: 'Indawo {n}', planRemove: 'Susa le ndawo', planNeed2: 'Faka okungenani izindawo ezimbili.', planUnknown: 'Asiyitholanga i-“{q}”. Khetha indawo ohlwini njengoba ubhala.', planNone: 'Alikho ibhasi elihamba {route} ngalokho kulandelana.', planPartial: 'Alikho ibhasi elilodwa eledlula kuzo zonke, kodwa la ahamba esuka e-{from} aye e-{to}:', planFound: 'Imizila engu-{n} ihamba {route}:', busTowards: 'eya e-{to}', planOn: 'Gibela e-{stop}', planNext: 'elilandelayo: {times}', planNoMore: 'akusekho namuhla', planOff: 'Yehla e-{stop}, cishe imizuzu engu-{min} kamuva', planArrive: 'ufike cishe ngo-{t}', planUsing: 'Sikhombisa ibhasi {code} lohambo lwakho'});
 $('mq').addEventListener('input', () => { $('mfound').hidden = true; showPlaces(localPlaces($('mq').value)); });
@@ -1279,6 +1283,7 @@ function renderAlts(){
   const sh = r && shapeOf(r);
   if (!r || !sh || sel.dest < 0 || sel.dest >= r.stops.length) { wrap.hidden = true; return; }
   const A = posAt(sh, off(r, sel.stop, 'out')), B = posAt(sh, off(r, sel.dest, 'out'));
+  const mine = r.stops.map((_, i) => i).filter(i => i >= Math.min(sel.stop, sel.dest) && i <= Math.max(sel.stop, sel.dest)).map(i => posAt(sh, off(r, i, 'out')));
   routes.forEach(r2 => {
     if (r2.id === r.id) return;
     const s2 = shapeOf(r2); if (!s2) return;
@@ -1289,18 +1294,24 @@ function renderAlts(){
     const dir = r2.circle ? 'out' : (ib > ia ? 'out' : 'in');
     if (r2.circle && ib < ia) return;
     const nx = nextAtStop(r2, ia, dir); if (!nx) return;
-    altList.push({r: r2, i: ia, j: ib, dir, da, nx, ride: Math.max(1, Math.round(Math.abs(off(r2, ib, dir) - off(r2, ia, dir))))});
+    // the same way as this bus: nearly all the stops in between are close to each other's stops, both ways round
+    const Q = P.slice(Math.min(ia, ib), Math.max(ia, ib) + 1), near = (pts, set) => pts.filter(p => set.some(q => geoKm(p, q) <= 0.5)).length / Math.max(1, pts.length);
+    const same = near(mine, Q) >= 0.8 && near(Q, mine) >= 0.8;
+    altList.push({r: r2, i: ia, j: ib, dir, da, nx, same, ride: Math.max(1, Math.round(Math.abs(off(r2, ib, dir) - off(r2, ia, dir))))});
   });
-  altList.sort((a, b) => (a.nx.wait + a.ride) - (b.nx.wait + b.ride));
+  altList.sort((a, b) => (b.same - a.same) || (a.nx.wait + a.ride) - (b.nx.wait + b.ride));
   altAll = altList.slice();
-  altList = altList.slice(0, 5);
+  // up to five of each: the same way first, then a line, then buses that get there another way
+  altList = altList.filter(x => x.same).slice(0, 5).concat(altList.filter(x => !x.same).slice(0, 5));
   if (!altList.length) { wrap.hidden = true; return; }
   $('altsSum').textContent = t('otherWays') + ' (' + altList.length + ')';
+  const nSame = altList.filter(x => x.same).length;
   box.innerHTML = altList.map((x, k) => {
+    const head = k === 0 && nSame ? `<h3 class="agrp">${esc(t('altSameWay'))}</h3>` : k === nSame ? `<h3 class="agrp${nSame ? ' asep' : ''}">${esc(t('altOtherWay'))}</h3>` : '';
     const mid = []; for (let q = Math.min(x.i, x.j) + 1; q < Math.max(x.i, x.j); q++) mid.push(q); if (x.dir === 'in') mid.reverse(); const v = (mid.length <= 2 ? mid : [mid[Math.floor(mid.length/3)], mid[Math.floor(2*mid.length/3)]]).map(q => shortName(x.r.stops[q])), wk = Math.max(1, Math.round(x.da * 1000 / 80));
     const from = x.da < 0.15 ? t('altSame', {stop: x.r.stops[x.i]}) : t('altFrom', {stop: x.r.stops[x.i], min: wk});
     const when = x.nx.name ? `${fmt(x.nx.t)}<small>${esc(x.nx.name)}</small>` : `${fmt(x.nx.t)}<small>${esc(x.nx.wait <= 1 ? t('dueNow') : x.nx.wait < 60 ? t('inMin', {n: x.nx.wait}) : t('inHour', {h: Math.floor(x.nx.wait/60), m: x.nx.wait % 60}))}</small>`;
-    return `<button class="alt" data-k="${k}"><span class="rc">${esc(x.r.code)}</span><span class="at"><b>${esc(x.r.name)}</b>${v.length ? `<span>${esc(t('goesVia', {list: v.join(', ')}))}</span>` : ''}<span>${esc(from)} · ${esc(t('rideAbout', {min: x.ride}))}</span></span><span class="aw">${when}</span></button>`;
+    return head + `<button class="alt" data-k="${k}"><span class="rc">${esc(x.r.code)}</span><span class="at"><b>${esc(x.r.name)}</b>${v.length ? `<span>${esc(t('goesVia', {list: v.join(', ')}))}</span>` : ''}<span>${esc(from)} · ${esc(t('rideAbout', {min: x.ride}))}</span></span><span class="aw">${when}</span></button>`;
   }).join('');
   wrap.hidden = false;
 }
