@@ -230,10 +230,18 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .bz-xstop small{display:block;color:#1c7ed6;font-weight:700;font-size:11px}
 #lmap.zin .bz-area{display:none}
 .mui.xopen .mchip{display:none}
-.mexp{position:absolute;left:10px;right:66px;top:10px;max-height:40%;overflow:auto;background:#fff;color:#14232a;border-radius:14px;padding:10px 12px;box-shadow:0 3px 16px rgba(0,0,0,.25);pointer-events:auto;font:500 13px/1.35 Inter,sans-serif}
+.mexp{position:absolute;left:10px;right:66px;top:10px;max-height:48%;overflow:auto;background:#fff;color:#14232a;border-radius:14px;padding:10px 12px;box-shadow:0 3px 16px rgba(0,0,0,.25);pointer-events:auto;font:500 13px/1.35 Inter,sans-serif}
 .mexp b{display:block;font-size:14.5px;padding-right:30px}.mexp span{display:block;color:#4b5b62;font-size:12.5px;margin:2px 0 6px}
 .mexp .x{position:absolute;right:4px;top:2px;border:0;background:none;font-size:22px;min-width:40px;min-height:40px;cursor:pointer;color:#4b5b62}
 .mexp .rl{display:flex;flex-direction:column;gap:4px}
+.mexp .sl{margin-top:8px;border-top:1px solid #e4e9ec;padding-top:6px;display:flex;flex-direction:column}
+.mexp .sl small{color:#4b5b62;font-size:12px;margin-bottom:4px}
+.mexp .sl button{display:flex;align-items:center;gap:8px;text-align:left;border:0;border-bottom:1px solid #f0f3f4;background:none;padding:7px 2px;font:500 13px Inter,sans-serif;color:#14232a;cursor:pointer;min-height:38px}
+.mexp .sl button:hover{background:#eef5fc}
+.mexp .sl i{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #1c7ed6;color:#1c7ed6;display:grid;place-items:center;font:700 10.5px Inter,sans-serif}
+#lmap.xfocus .own{opacity:.12}
+#lmap.xfocus .bz-pin,#lmap.xfocus .bz-me{opacity:.45}
+#lmap.xfocus .bz-bus,#lmap.xfocus .bz-area{display:none}
 .mexp .rl button{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid #dfe5e8;background:#f6f8f9;border-radius:10px;padding:7px 9px;font:500 13px Inter,sans-serif;color:#14232a;cursor:pointer;min-height:40px}
 .mexp .rl button:hover{border-color:#1c7ed6}
 .mexp em{font-style:normal;background:#1c7ed6;color:#fff;border-radius:6px;padding:2px 6px;font:800 12px Archivo,sans-serif;flex:none}
@@ -381,7 +389,7 @@ const route = () => routes.find(r => r.id === sel.route);
 const ZONES = [
   ['Berea', -29.845, 30.998, 1.5], ['Bluff & Fynnland', -29.925, 31.025, 2.5], ['Chesterville', -29.854, 30.962, 1.2],
   ['Durban North & Umhlanga', -29.73, 31.075, 3], ['Durban North & Umhlanga', -29.785, 31.042, 2.2],
-  ["Gwala's House (Inanda)", -29.69, 30.935, 2.5], ['KwaMashu', -29.748, 30.985, 2], ['KwaMashu', -29.725, 30.948, 1.8],
+  ["Gwala's House (Inanda)", -29.69, 30.935, 2.5], ['KwaMashu', -29.748, 30.985, 2], ['KwaMashu', -29.738, 30.958, 1.2], ['Ntuzuma', -29.716, 30.943, 2.1], ['Newtown A (Inanda)', -29.7, 30.938, 0.6],
   ['Lamontville', -29.946, 30.948, 1.5], ['Marine Garage & Wentworth', -29.933, 30.997, 1.3], ['Morningside', -29.822, 31.021, 1.4],
   ['Mt Vernon & Malvern', -29.879, 30.942, 1.5], ['Newlands East', -29.765, 30.962, 1.5], ['Pinetown & Westville', -29.815, 30.86, 2.5],
   ['Pinetown & Westville', -29.83, 30.92, 1.8], ['Shallcross & Hillview', -29.875, 30.877, 1.5], ['Umbilo', -29.875, 30.99, 1.3],
@@ -662,8 +670,10 @@ function setTiles(){
   if (!LM.hasLayer || !LM.hasLayer(on)) on.addTo(LM);
 }
 // Explore: every route faintly, area names on top; hover or tap to light up the buses that go there
-let LX = null, xLines = {}, xPinned = null, mapExplore = true, LXS = null, xArmed = null;
+let LX = null, xLines = {}, xPinned = null, mapExplore = true, LXS = null, xArmed = null, xFocus = null;
 try { mapExplore = localStorage.getItem('hamba-explore') !== 'off'; } catch (e) {}
+Object.assign(I18N.en, {allStopsTap: 'All {n} stops on this route. Tap a stop to start there.'});
+Object.assign(I18N.zu, {allStopsTap: 'Zonke izitobhi ezingu-{n} kulo mzila. Thinta isitobhi ukuze uqale lapho.'});
 Object.assign(I18N.en, {tapAgainStart: 'Tap again to make this my stop', tapStopHint: 'Tap a stop on the blue line to see its name. Tap it again to start there.'});
 Object.assign(I18N.zu, {tapAgainStart: 'Thinta futhi ukuze kube yisitobhi sami', tapStopHint: 'Thinta isitobhi emugqeni oluhlaza ukubona igama laso. Siphinde usithinte ukuze uqale lapho.'});
 Object.assign(I18N.en, {exploreBtn: 'Show all routes and areas', busesThrough: 'Buses through {area}', busesThroughN: '{n} bus routes go through here. Tap one to use it.', useThisBus: 'Use this bus', routeLine: 'Bus {code}: {name}', cbdArea: 'City (Durban CBD)', closeX: 'Close'});
@@ -692,9 +702,16 @@ function xStyle(ids){
   const on = ids ? new Set(ids) : null;
   Object.entries(xLines).forEach(([id, l]) => {
     if (on && on.has(id)) { l.setStyle({color: '#1c7ed6', weight: 5, opacity: .95}); l.bringToFront(); }
-    else l.setStyle({color: '#4b5b62', weight: 2, opacity: on ? .06 : .16});
+    else l.setStyle({color: '#4b5b62', weight: 2, opacity: xFocus ? 0 : on ? .06 : .16});
   });
 }
+// focus on one route: everything else fades away, the map zooms to it, and its stops are listed
+function setFocus(o){
+  xFocus = o ? o.id : null;
+  const el = $('lmap'); if (el) el.classList.toggle('xfocus', !!o);
+  if (o && LM) { const sh = shapeOf(o); if (sh) LM.fitBounds(L.latLngBounds(sh.map(q => [q[0], q[1]])).pad(0.08), {paddingTopLeft: [24, 150], paddingBottomRight: [72, 28]}); }
+}
+function endFocus(){ const had = !!xFocus; setFocus(null); xPinned = null; xPanel(null); xStyle(null); clearXStops(); areaOn(null); if (had && LM) { LM._bzKey = null; renderMap(); } }
 function clearXStops(){ if (LXS) LXS.clearLayers(); xArmed = null; }
 // all the stops of a route you tapped: tap a stop to see its name, tap it again to make it your stop
 function showXStops(o){
@@ -704,6 +721,7 @@ function showXStops(o){
   o.stops.forEach((s, j) => {
     const p = posAt(sh, off(o, j, 'out'));
     const m = L.circleMarker(p, {radius: 6, color: '#1c7ed6', weight: 2.5, fillColor: '#fff', fillOpacity: 1}).addTo(LXS);
+    if (m.bindTooltip) m.bindTooltip(esc(shortName(s)), {direction: 'top', offset: [0, -6]});
     m.on('click', e => {
       if (L.DomEvent && L.DomEvent.stopPropagation) L.DomEvent.stopPropagation(e);
       if (picking) { placeChosen(p[0], p[1]); return; }
@@ -729,13 +747,19 @@ function xPanel(info){
   p.innerHTML = `<button type="button" class="x" id="mexpX" aria-label="${esc(t('closeX'))}">×</button><b>${esc(info.title)}</b>${info.sub ? `<span>${esc(info.sub)}</span>` : ''}<div class="rl">` +
     info.list.map((o, i) => `<button type="button" data-i="${i}"><em>${esc(o.code)}</em>${esc(shortName(o.stops[0]))} – ${esc(shortName(o.stops[o.stops.length-1]))}</button>`).join('') + '</div>';
   p.hidden = false;
-  $('mexpX').addEventListener('click', () => { xPinned = null; xPanel(null); xStyle(null); clearXStops(); areaOn(null); });
-  p.querySelectorAll('.rl button').forEach(b => b.addEventListener('click', () => useRoute(info.list[Number(b.dataset.i)], info.near)));
+  $('mexpX').addEventListener('click', endFocus);
+  if (info.stopsOf) {
+    const o = info.stopsOf, list = document.createElement('div'); list.className = 'sl';
+    list.innerHTML = `<small>${esc(t('allStopsTap', {n: o.stops.length}))}</small>` + o.stops.map((s, j) => `<button type="button" data-j="${j}"><i>${j + 1}</i>${esc(s)}</button>`).join('');
+    p.appendChild(list);
+    list.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { setFocus(null); useRoute(o, null, Number(b.dataset.j)); }));
+  }
+  p.querySelectorAll('.rl button').forEach(b => b.addEventListener('click', () => { setFocus(null); useRoute(info.list[Number(b.dataset.i)], info.near); }));
 }
 let areaMk = {};
 function areaOn(name){ Object.entries(areaMk).forEach(([n, m]) => { const el = m.getElement && m.getElement(); const d = el && el.querySelector('.bz-area'); if (d) d.classList.toggle('on', n === name); }); }
-function pinArea(a){ clearXStops(); areaOn(a.name); const list = routesThrough(a); xPinned = list.map(r => r.id); xStyle(xPinned); xPanel({title: t('busesThrough', {area: a.label}), sub: t('busesThroughN', {n: list.length}), list, near: a.pos}); }
-function pinRoute(o, at){ areaOn(null); showXStops(o); xPinned = [o.id]; xStyle(xPinned); xPanel({title: t('routeLine', {code: o.code, name: o.name || (shortName(o.stops[0]) + ' – ' + shortName(o.stops[o.stops.length-1]))}), sub: t('tapStopHint'), list: [o], near: at}); }
+function pinArea(a){ setFocus(null); clearXStops(); areaOn(a.name); const list = routesThrough(a); xPinned = list.map(r => r.id); xStyle(xPinned); xPanel({title: t('busesThrough', {area: a.label}), sub: t('busesThroughN', {n: list.length}), list, near: a.pos}); }
+function pinRoute(o, at){ areaOn(null); setFocus(o); showXStops(o); xPinned = [o.id]; xStyle(xPinned); xPanel({title: t('routeLine', {code: o.code, name: o.name || (shortName(o.stops[0]) + ' – ' + shortName(o.stops[o.stops.length-1]))}), sub: t('tapStopHint'), list: [o], near: at, stopsOf: o}); }
 function drawExplore(r){
   if (!LM) return;
   if (!LX) LX = L.layerGroup();
@@ -748,13 +772,13 @@ function drawExplore(r){
     const l = L.polyline(pts, {color: '#4b5b62', weight: 2, opacity: .16, interactive: false});
     const hit = L.polyline(pts, {color: '#000', weight: 16, opacity: 0.001});
     hit.bindTooltip(esc(t('routeLine', {code: o.code, name: o.name || ''})), {sticky: true});
-    hit.on('mouseover', () => { xStyle([o.id]); }).on('mouseout', () => xStyle(xPinned));
+    hit.on('mouseover', () => { if (!xFocus) xStyle([o.id]); }).on('mouseout', () => { if (!xFocus) xStyle(xPinned); });
     hit.on('click', e => { L.DomEvent && L.DomEvent.stopPropagation && L.DomEvent.stopPropagation(e); if (picking) placeChosen(e.latlng.lat, e.latlng.lng); else pinRoute(o, [e.latlng.lat, e.latlng.lng]); });
     l.addTo(LX); hit.addTo(LX); xLines[o.id] = l;
   });
   areaList().forEach(a => {
     const m = L.marker(a.pos, {icon: busIcon(`${esc(a.label.split(/,| &| \(/)[0])}`, 'bz-area'), zIndexOffset: 300, riseOnHover: true});
-    m.on('mouseover', () => xStyle(routesThrough(a).map(x => x.id))).on('mouseout', () => xStyle(xPinned));
+    m.on('mouseover', () => { if (!xFocus) xStyle(routesThrough(a).map(x => x.id)); }).on('mouseout', () => { if (!xFocus) xStyle(xPinned); });
     m.on('click', () => { if (picking) placeChosen(a.pos[0], a.pos[1]); else pinArea(a); });
     m.addTo(LX); areaMk[a.name] = m;
   });
@@ -809,18 +833,18 @@ function renderLeaflet(r, sh){
   const css = getComputedStyle(document.documentElement), col = v => (css.getPropertyValue(v) || '').trim();
   const routeCol = col('--sea') || '#0b6e74';
   const line = sh.map(q => [q[0], q[1]]);
-  L.polyline(line, {color: '#ffffff', weight: 10, opacity: .95, interactive: false}).addTo(LL);
-  L.polyline(line, {color: routeCol, weight: 6, opacity: hasDestEarly(r) ? .55 : .95, interactive: false}).addTo(LL);
+  L.polyline(line, {color: '#ffffff', weight: 10, opacity: .95, interactive: false, className: 'own'}).addTo(LL);
+  L.polyline(line, {color: routeCol, weight: 6, opacity: hasDestEarly(r) ? .55 : .95, interactive: false, className: 'own'}).addTo(LL);
   const hasDest = sel.dest >= 0 && sel.dest < r.stops.length && sel.dest !== sel.stop;
   if (hasDest) {
     const a = off(r, sel.stop, 'out'), b = off(r, sel.dest, 'out'), seg = segmentOf(sh, Math.min(a, b), Math.max(a, b));
-    L.polyline(seg, {color: '#ffffff', weight: 13, opacity: 1, interactive: false}).addTo(LL);
-    L.polyline(seg, {color: routeCol, weight: 8, opacity: 1, interactive: false}).addTo(LL);
+    L.polyline(seg, {color: '#ffffff', weight: 13, opacity: 1, interactive: false, className: 'own'}).addTo(LL);
+    L.polyline(seg, {color: routeCol, weight: 8, opacity: 1, interactive: false, className: 'own'}).addTo(LL);
   }
   r.stops.forEach((s, i) => {
     if (i === sel.stop || (hasDest && i === sel.dest)) return;
     const p = posAt(sh, off(r, i, 'out'));
-    const m = L.circleMarker(p, {radius: 4, color: routeCol, weight: 2, fillColor: '#fff', fillOpacity: 1}).addTo(LL);
+    const m = L.circleMarker(p, {className: 'own', radius: 4, color: routeCol, weight: 2, fillColor: '#fff', fillOpacity: 1}).addTo(LL);
     m.bindTooltip(esc(shortName(s)), {direction: 'top', offset: [0, -6]});
     m.on('click', () => { sel.stop = i; sel.dest = -1; saveSel(); renderRoutes(); startSearch(); });
   });
