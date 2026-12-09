@@ -35,6 +35,8 @@ main{max-width:640px;margin:auto;padding:16px max(4vw,16px) 48px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 15px Inter,sans-serif;min-height:44px;cursor:pointer}
 #routes .chip{font-size:13.5px;font-weight:500;padding:6px 12px;min-height:36px;border-width:1.5px}
+#secs .chip{font-size:13.5px;padding:5px 12px;min-height:36px;border-width:1.5px;border-color:var(--sea);color:var(--sea)}#secs .chip[aria-pressed=true]{background:#e3f1f2;color:var(--ink);border-color:var(--sea)}
+#routes .chip .secl{display:block;font-size:11.5px;opacity:.75;margin-top:2px;font-weight:600}#routes .chip[aria-pressed=true] .secl{opacity:.9}
 #areas .chip{border-color:var(--sea);color:var(--sea)}#areas .chip[aria-pressed=true]{background:var(--sea);color:#fff}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -42,6 +44,16 @@ main{max-width:640px;margin:auto;padding:16px max(4vw,16px) 48px}
 .row>.half{flex:1 1 calc(50% - 5px);min-width:0}
 .row>.half select{width:100%;text-overflow:ellipsis}
 label{font-size:13px;color:var(--soft);display:block;margin-bottom:4px}
+.pk{position:relative}.pk-native{display:none!important}
+.pk-btn{width:100%;font:16px Inter,sans-serif;padding:10px 34px 10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.pk-btn::after{content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+.pk-btn[aria-expanded=true]{border-color:var(--sea)}.pk-btn[aria-expanded=true]::after{transform:translateY(-25%) rotate(-135deg)}
+.pk-btn:disabled{opacity:.6;cursor:default}
+.pk-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:50;max-height:min(55vh,420px);overflow-y:auto;background:var(--bg);border:2px solid var(--sea);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 0;min-width:min(300px,92vw)}
+.half:nth-child(even) .pk-list{left:auto;right:0}
+.pk-list button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:15px/1.3 Inter,sans-serif;padding:10px 12px;cursor:pointer}
+.pk-list button:hover{background:rgba(0,0,0,.05)}.pk-list button[aria-selected=true]{background:#e3f1f2;font-weight:700}.pk-list button:disabled{opacity:.45;cursor:default}
+.pk-list .pk-grp{font:700 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--sea);padding:10px 12px 4px}
 select,input,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
 :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .sign{margin-top:16px;background:var(--ink);color:var(--bg);border-radius:18px;padding:20px 22px;position:relative;overflow:hidden}
@@ -140,6 +152,31 @@ h2{font-size:20px;margin:28px 0 8px}
 .trip b{font:700 18px Archivo,Inter,sans-serif}.trip span{color:var(--soft);font-size:15px}
 .map{margin:20px 0 0;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:var(--land)}
 .map summary{min-height:40px;padding:0 12px;font-size:14px;color:var(--sea);background:var(--bg)}
+.msearch{position:relative;display:flex;gap:6px;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.msearch input{flex:1;min-width:0;min-height:42px;font-size:15px;padding:8px 10px}
+.msearch button[type=submit]{flex:none;min-height:42px;padding:0 14px;border-radius:10px;border:0;background:var(--sea);color:#fff;font:700 15px Inter,sans-serif;cursor:pointer}
+.mres{position:absolute;left:10px;right:10px;top:calc(100% - 2px);z-index:600;max-height:min(40vh,250px);overflow-y:auto;background:var(--bg);border:2px solid var(--sea);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 0}
+.mres button{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:15px/1.3 Inter,sans-serif;padding:9px 12px;cursor:pointer}
+.mres button:hover,.mres button:focus{background:rgba(0,0,0,.05)}
+.mres .kd{flex:none;font:700 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.03em;color:var(--sea);min-width:62px}
+.mres .addr{color:var(--sea);font-weight:600}.mres .msg{padding:9px 12px;font-size:14px;color:var(--soft)}.mres .cr{padding:4px 12px 6px;font-size:11px;color:var(--soft)}
+.mplan{background:var(--bg);padding:0 10px 8px;border-bottom:1px solid var(--line)}
+#planOpen{border:0;background:none;color:var(--sea);font:700 14px Inter,sans-serif;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#planBox .fine{margin:2px 0 8px}
+.prow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.prow .pn{flex:none;width:24px;height:24px;border-radius:50%;background:var(--sea);color:#fff;font:700 13px/24px Inter,sans-serif;text-align:center}
+.prow .pin{position:relative;flex:1;min-width:0}.prow .pin input{min-height:40px;font-size:15px;padding:8px 10px}
+.prow .pin input.ok{border-color:var(--sea)}
+.prow .mres{left:0;right:0;top:calc(100% + 2px)}
+.prow .px{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--soft);font-size:18px;line-height:1;cursor:pointer}
+.pbtns{display:flex;gap:8px;margin:4px 0 8px}
+.pbtns button{flex:1;min-height:42px;border-radius:10px;font:700 15px Inter,sans-serif;cursor:pointer}
+#planAdd{border:2px solid var(--sea);background:var(--bg);color:var(--sea)}#planGo{border:0;background:var(--sea);color:#fff}
+.ptrip{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;font-size:14px;line-height:1.45}
+.ptrip b.code{display:inline-block;background:var(--coral);color:#fff;border-radius:7px;padding:1px 7px;margin-right:6px}
+.ptrip .nx{font-weight:700}.ptrip .use{margin-top:8px;min-height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--sea);color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}
+.pmsg{font-size:14px;color:var(--soft);margin:0 0 8px}
+.mfound{margin:0;padding:6px 12px 8px;font-size:14px;font-weight:600;background:var(--bg);color:var(--ink)}
 .map svg#map{display:block;width:100%;height:clamp(170px,46vw,230px)}
 :root{--land:light-dark(#efece4,#123238);--water:light-dark(#aed8e6,#0b4a5c);--road:light-dark(#ffffff,#2b5a60);--roadedge:light-dark(#d4cdbd,#0a2328)}
 .mwrap{position:relative}
@@ -285,9 +322,11 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   <p class="locmsg" id="locMsg" hidden></p>
   <div class="near" id="near" hidden></div>
   <div class="chips" id="areas" role="group" aria-label="Choose an area"></div>
+  <div class="chips" id="secs" role="group" aria-label="Choose a section" style="margin-top:8px;display:none"></div>
   <div class="chips" id="routes" role="group" aria-label="Choose a route" style="margin-top:8px"></div>
   <div class="trip" id="trip" hidden><b id="tripDist"></b><span id="tripTime"></span></div>
   <p class="fine" id="routeNote" style="margin:8px 0 0"></p>
+  <p class="fine" id="routeSecs" style="margin:4px 0 0;font-weight:600" hidden></p>
   <div class="row">
     <div class="half"><label for="mystop" data-t="myStop">My location</label><select id="mystop"></select></div>
     <div class="half"><label for="dest" data-t="goingTo">Where am I going?</label><select id="dest"></select></div>
@@ -308,7 +347,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   <details class="more" id="routeMore" hidden><summary data-t="routeDetails">Route details</summary><div class="morebody"><p id="viaLine"></p><p id="noteFull" class="fine"></p></div></details>
   <details class="more" id="altsBox" hidden><summary id="altsSum"></summary><div class="alts" id="alts"></div></details>
 
-  <details class="map" id="mapBox" open hidden><summary data-t="routeMap">Route map</summary><div class="mwrap"><svg id="map" role="img" aria-label="Map of the selected route"></svg><div class="mpop" id="mpop" hidden role="dialog"></div></div><div class="cap"><span data-t="mapNote">Stop positions are approximate.</span> <span class="est" id="mapEst"></span> <span class="key"><span><i class="k1"></i><span data-t="keyRoute">route</span></span> <span><i class="k2"></i><span data-t="keyStop">your stop</span></span> <span><i class="k3"></i><span data-t="keyBus">bus seen</span></span></span></div></details>
+  <details class="map" id="mapBox" open hidden><summary data-t="routeMap">Route map</summary><form class="msearch" id="msearch" role="search" autocomplete="off"><input type="search" id="mq" enterkeyhint="search" data-tp="mapSearchPh" placeholder="Type a section, bus stop, place or street address" aria-label="Find the nearest bus stop to a place"><button type="submit" id="mqGo" data-t="mapFind">Find</button><div class="mres" id="mres" role="listbox" hidden></div></form><p class="mfound" id="mfound" aria-live="polite" hidden></p><div class="mplan"><button type="button" id="planOpen" aria-expanded="false" data-t="planOpen">Plan a trip through several places</button><div id="planBox" hidden><p class="fine" data-t="planHelp">Add the places in the order you want to pass them, e.g. Inanda → KwaMashu K → Town.</p><div id="planRows"></div><div class="pbtns"><button type="button" id="planAdd" data-t="planAdd">+ Add a place</button><button type="button" id="planGo" data-t="planGo">Find buses</button></div><div id="planOut" aria-live="polite"></div></div></div><div class="mwrap"><svg id="map" role="img" aria-label="Map of the selected route"></svg><div class="mpop" id="mpop" hidden role="dialog"></div></div><div class="cap"><span data-t="mapNote">Stop positions are approximate.</span> <span class="est" id="mapEst"></span> <span class="key"><span><i class="k1"></i><span data-t="keyRoute">route</span></span> <span><i class="k2"></i><span data-t="keyStop">your stop</span></span> <span><i class="k3"></i><span data-t="keyBus">bus seen</span></span></span></div></details>
   <button class="btn" id="sawBtn" style="margin-top:14px" data-t="sawBtn">The bus is at my stop now</button>
   <p class="status" id="status"></p>
 
@@ -368,6 +407,7 @@ const dayName = d => t(d);
 function applyStatic(){
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = t(el.dataset.tp); });
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const BUS = '<svg class="bus" viewBox="0 0 40 36" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="7" fill="#ff5a3c"/><rect x="6" y="6" width="12" height="9" rx="2" fill="#fff"/><rect x="22" y="6" width="12" height="9" rx="2" fill="#fff"/><circle cx="11" cy="30" r="4" fill="#06333a"/><circle cx="29" cy="30" r="4" fill="#06333a"/></svg>';
@@ -414,19 +454,60 @@ function zonesOf(r){
 const PASS = [...new Set(ZONES.map(z => z[0]).concat(NAMED.map(n => n[0])))].map(name => ({name}));
 const passes = (r, a) => r.area !== a && zonesOf(r).includes(a);
 // the stop to start from when a bus is picked under an area it passes: the first stop of that area (the last one if it is near the end of the route)
-const areaStop = (r, a) => { if (r.area === a) return 0; const z = zonesOf(r), named = r.stops.findIndex(s => /\(Red Hill\)/.test(s) && a.startsWith('Red Hill')); if (named >= 0) return named; const i = z.indexOf(a), j = z.lastIndexOf(a); if (i < 0) return 0; return i > (r.stops.length - 1) / 2 ? j : i; };
+const areaStop0 = (r, a) => { if (r.area === a) return 0; const z = zonesOf(r), named = r.stops.findIndex(s => /\(Red Hill\)/.test(s) && a.startsWith('Red Hill')); if (named >= 0) return named; const i = z.indexOf(a), j = z.lastIndexOf(a); if (i < 0) return 0; return i > (r.stops.length - 1) / 2 ? j : i; };
 const areaDir = (r, i) => (!r.circle && i > (r.stops.length - 1) / 2) ? 'in' : 'out';
+// Sections: the lettered parts of a township (Ntuzuma C, KwaMashu K, Umlazi AA...), read from each stop's own name.
+// A bus is only said to go through a section when one of its stops is named in that section.
+const SEC_TOWNS = ['Ntuzuma', 'KwaMashu', 'Umlazi', 'Newtown'];
+const SEC_FIX = {'A Section (House 441)': ['Umlazi A'], 'G Section (Catholic Church)': ['Umlazi G'], 'Ntuzuma F (Ntuzuma C)': ['Ntuzuma F']};
+function secsOfStop(s){
+  if (SEC_FIX[s]) return SEC_FIX[s];
+  if (/Umlazi Mission/.test(s)) return ['Umlazi Mission'];
+  const out = [], re = /\b(Ntuzuma|KwaMashu|Umlazi|Newtown) ([A-Z]{1,2})(?:\s*(?:&|-)\s*([A-Z]{1,2}))?(?![A-Za-z])/g; let m;
+  while ((m = re.exec(s))) { out.push(m[1] + ' ' + m[2]); if (m[3]) out.push(m[1] + ' ' + m[3]); }
+  return out;
+}
+let secCache = null, secFor = null;
+function stopSecs(r){
+  if (secFor !== routes) { secCache = new Map(); secFor = routes; }
+  if (!secCache.has(r.id)) secCache.set(r.id, r.stops.map(secsOfStop));
+  return secCache.get(r.id);
+}
+// the sections a bus goes through, in the order it reaches them going out
+function routeSecs(r){ const o = []; stopSecs(r).forEach(a => a.forEach(x => { if (!o.includes(x)) o.push(x); })); return o; }
+const secTown = x => x.replace(/ \S+$/, '');
+const secLetter = x => x.slice(secTown(x).length + 1);
+const secSort = (a, b) => secTown(a).localeCompare(secTown(b)) || secLetter(a).length - secLetter(b).length || secLetter(a).localeCompare(secLetter(b));
+// "Ntuzuma E → F → C · KwaMashu K"
+function fmtSecs(list){
+  const parts = []; let town = null;
+  list.forEach(x => { const tw = secTown(x); if (tw === town && parts.length) parts[parts.length - 1] += ' → ' + secLetter(x); else { parts.push(x); town = tw; } });
+  return parts.join(' · ');
+}
+const townOfArea = a => SEC_TOWNS.find(tw => a && a.indexOf(tw) >= 0) || null;
+function secsInTown(tw){ const all = new Set(); routes.forEach(r => routeSecs(r).forEach(x => { if (secTown(x) === tw) all.add(x); })); return [...all].sort(secSort); }
+// the stop to start from when a bus is picked under a section: its first stop in that section (the last one if it is near the end of the route)
+function secStop(r, x){ const z = stopSecs(r); let i = -1, j = -1; z.forEach((a, k) => { if (a.includes(x)) { if (i < 0) i = k; j = k; } }); if (i < 0) return 0; return i > (r.stops.length - 1) / 2 ? j : i; }
+const areaStop = (r, a) => sel.sec ? secStop(r, sel.sec) : areaStop0(r, a);
 function renderRoutes(){
   $('mpop').hidden = true;
   $('empty').hidden = routes.length > 0;
   const areas = [...new Set(routes.map(r => r.area).concat(PASS.filter(p => routes.some(r => passes(r, p.name))).map(p => p.name)))].sort((x, y) => x.localeCompare(y, 'en', {sensitivity: 'base'}));
   if (!areas.includes(sel.area)) sel.area = (route() && route().area) || areas[0] || null;
   $('areas').innerHTML = areas.map(a => `<button class="chip" data-area="${esc(a)}" aria-pressed="${a===sel.area}">${esc(a)}</button>`).join('');
-  const inArea = routes.filter(r => r.area === sel.area).concat(routes.filter(r => passes(r, sel.area)));
+  const town = townOfArea(sel.area), all = town ? secsInTown(town) : [], secs = all.length > 1 ? all : [];
+  if (!secs.includes(sel.sec)) sel.sec = null;
+  if (sel.sec && route() && !routeSecs(route()).includes(sel.sec)) sel.sec = null; // a bus picked some other way (map, GPS, another bus) that doesn't go through the chosen section
+  $('secs').style.display = secs.length ? '' : 'none';
+  $('secs').innerHTML = secs.length ? `<button class="chip" data-sec="" aria-pressed="${!sel.sec}">${esc(t('allSecs', {town}))}</button>` + secs.map(x => `<button class="chip" data-sec="${esc(x)}" aria-pressed="${x===sel.sec}">${esc(x)}</button>`).join('') : '';
+  const inArea = sel.sec ? routes.filter(r => routeSecs(r).includes(sel.sec)).sort((a, b) => (b.area === sel.area) - (a.area === sel.area))
+    : routes.filter(r => r.area === sel.area).concat(routes.filter(r => passes(r, sel.area)));
   if (!inArea.some(r => r.id === sel.route) && inArea.length) { sel.route = inArea[0].id; sel.stop = areaStop(inArea[0], sel.area); sel.dir = areaDir(inArea[0], sel.stop); }
-  $('routes').innerHTML = inArea.map(r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.name)}</button>`).join('');
+  $('routes').innerHTML = inArea.map(r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.name)}${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(routeSecs(r)))}</small>` : ''}</button>`).join('');
   const r = route();
   $('routeNote').textContent = r && r.note ? (r.note.match(/^.*?[.!?](\s|$)/) || [r.note])[0].trim() : '';
+  $('routeSecs').textContent = r && routeSecs(r).length ? t('goesThrough', {list: fmtSecs(routeSecs(r))}) : '';
+  $('routeSecs').hidden = !(r && routeSecs(r).length);
   $('day').value = day;
   if (!r) { $('routeMore').hidden = true; $('altsBox').hidden = true; $('trip').hidden = true; $('dir').innerHTML=''; $('mystop').innerHTML=''; $('strip').innerHTML=''; renderMap(); renderSign(); return; }
   const first = r.stops[0], last = r.stops[r.stops.length-1];
@@ -663,6 +744,163 @@ function placeChosen(lat, lng){
   sel.area = best.r.area; sel.route = best.r.id; sel.stop = best.i; sel.dir = 'out'; sel.dest = -1; saveSel(); renderRoutes(); startSearch();
   toast(t('pickedHere'));
 }
+// Find a place typed by hand: sections, areas and bus stops come from the app's own data (works with no data);
+// a street address is looked up on OpenStreetMap only when the person asks for it.
+function placeIndex(){
+  if (placeIndex.f === routes) return placeIndex.c;
+  const out = [], seen = new Set();
+  areaList().forEach(a => out.push(a.name === '__cbd' ? {label: a.label, kind: 'kArea', cbd: true, alias: 'town city cbd durban central centre', pos: a.pos} : {label: a.label, kind: a.sec ? 'kSec' : 'kArea', pos: a.pos}));
+  // a name in brackets shared by several areas (Inanda) also works on its own, covering all of them
+  const grp = {}; out.forEach(c => { const m = c.kind === 'kArea' && /\(([^)]+)\)$/.exec(c.label); if (m) (grp[m[1]] = grp[m[1]] || []).push(c); });
+  Object.keys(grp).forEach(n => { if (grp[n].length > 1 && !out.some(c => c.label === n)) out.push({label: n, kind: 'kArea', group: grp[n].map(c => c.label), pos: [grp[n].reduce((x, c) => x + c.pos[0], 0) / grp[n].length, grp[n].reduce((x, c) => x + c.pos[1], 0) / grp[n].length]}); });
+  routes.forEach(r => { const sh = shapeOf(r); if (!sh) return; r.stops.forEach((st, i) => { const n = st.replace(/ · .*$/, ''); if (seen.has(n)) return; seen.add(n); out.push({label: n, kind: 'kStop', pos: posAt(sh, off(r, i, 'out'))}); }); });
+  placeIndex.c = out; placeIndex.f = routes; return out;
+}
+const normQ = x => String(x).toLowerCase().replace(/kwa[\s-]+mashu/g, 'kwamashu').replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function localPlaces(q){
+  const n = normQ(q); if (n.length < 2) return [];
+  const toks = n.split(' ');
+  return placeIndex().map(c => { const L = normQ(c.label), ws = L.split(' ').concat(c.alias ? c.alias.split(' ') : []);
+    if (!toks.every(tk => ws.some(w => tk.length <= 2 ? w === tk : w.startsWith(tk)))) return null;
+    return Object.assign({sc: ({kArea: 0, kSec: 1, kStop: 2})[c.kind] * 10 + (L.startsWith(n) ? 0 : 5) + L.length / 100}, c);
+  }).filter(Boolean).sort((a, b) => a.sc - b.sc).slice(0, 7);
+}
+async function findAddress(q){
+  const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=za&bounded=1&viewbox=30.70,-29.50,31.25,-30.20&accept-language=en&q=' + encodeURIComponent(q);
+  const res = await fetch(u, {headers: {Accept: 'application/json'}}); if (!res.ok) throw new Error('lookup ' + res.status);
+  return (await res.json()).map(x => ({label: x.display_name.split(', ').slice(0, 4).join(', '), kind: 'kAddr', pos: [Number(x.lat), Number(x.lon)]}));
+}
+let mqHits = [];
+function showPlaces(list, extra){
+  mqHits = list; const q = $('mq').value.trim();
+  $('mres').innerHTML = list.map((c, k) => `<button type="button" role="option" data-k="${k}"><span class="kd">${esc(t(c.kind))}</span><span>${esc(c.label)}</span></button>`).join('')
+    + (extra || '') + (q.length > 2 && !extra ? `<button type="button" class="addr" data-addr="1"><span class="kd">${esc(t('kAddr'))}</span><span>${esc(t('searchAddr', {q}))}</span></button>` : '');
+  $('mres').hidden = !$('mres').innerHTML;
+}
+async function searchAddr(){
+  const q = $('mq').value.trim(); if (q.length < 3) return;
+  const local = localPlaces(q);
+  showPlaces(local, `<div class="msg">${esc(t('searchingAddr'))}</div>`);
+  try {
+    const found = await findAddress(q);
+    showPlaces(local.concat(found), found.length ? `<div class="cr">${esc(t('osmCredit'))}</div>` : (local.length ? '' : `<div class="msg">${esc(t('noPlace'))}</div>`) || ' ');
+  } catch (e) { showPlaces(local, `<div class="msg">${esc(navigator.onLine === false ? t('offlineAddr') : t('addrFail'))}</div>`); }
+}
+function goPlace(c){
+  $('mres').hidden = true; $('mq').value = c.label; $('mq').blur();
+  const nm = st => st.replace(/ · .*$/, '');
+  // a section or bus stop picks a stop in that section / that very stop; an area or address picks the nearest stop of all
+  const scan = only => { let b = null; routes.forEach(r => { const sh = shapeOf(r); if (!sh) return; r.stops.forEach((st, i) => {
+    if (only === 'kSec' && !stopSecs(r)[i].includes(c.label)) return; if (only === 'kStop' && nm(st) !== c.label) return;
+    const d = geoKm(posAt(sh, off(r, i, 'out')), c.pos); if (!b || d < b.d - 1e-9 || (Math.abs(d - b.d) < 1e-9 && r.area === (b.r.area))) b = {r, i, d}; }); }); return b; };
+  const best = (c.kind === 'kSec' || c.kind === 'kStop') && scan(c.kind) || scan(null);
+  if (!best) return;
+  const st = nm(best.r.stops[best.i]), m = best.d < 1 ? Math.max(10, Math.round(best.d * 100) * 10) + ' m' : best.d.toFixed(1) + ' km';
+  $('mfound').textContent = c.kind === 'kStop' ? t('atStop', {stop: st}) : best.d > 15 ? t('farPlace', {stop: st, dist: m}) : t('nearestFound', {stop: st, dist: m, min: Math.max(1, Math.round(best.d * 1000 / 80))});
+  $('mfound').hidden = false;
+  const pos = c.kind === 'kSec' || c.kind === 'kStop' ? posAt(shapeOf(best.r), off(best.r, best.i, 'out')) : c.pos;
+  placeChosen(pos[0], pos[1]);
+  const areas = [...new Set(routes.map(r => r.area).concat(PASS.map(p => p.name)))];
+  sel.area = c.kind === 'kSec' ? (areas.find(a => a.indexOf(secTown(c.label)) >= 0) || best.r.area) : c.kind === 'kArea' && areas.includes(c.label) ? c.label : best.r.area;
+  sel.sec = c.kind === 'kSec' ? c.label : null;
+  sel.route = best.r.id; sel.stop = best.i; sel.dir = areaDir(best.r, best.i); sel.dest = -1; sel.useMe = false;
+  saveSel(); renderRoutes(); startSearch();
+}
+// ---- Trip planner: the places a person wants to pass, in order, matched against every bus and its times.
+function stopInPlace(r, i, c){
+  const st = r.stops[i];
+  if (c.kind === 'kSec') return stopSecs(r)[i].includes(c.label);
+  if (c.kind === 'kStop') return st.replace(/ · .*$/, '') === c.label;
+  if (c.cbd) return /Durban CBD/.test(st);
+  if (c.group) return c.group.some(g => stopInPlace(r, i, {kind: 'kArea', label: g}));
+  if (c.kind === 'kArea') { const z = zonesOf(r)[i]; return z === c.label || (r.area === c.label && i === 0); }
+  const sh = shapeOf(r); return !!sh && geoKm(posAt(sh, off(r, i, 'out')), c.pos) <= 1.0; // an address: a stop within about 1 km
+}
+// the stops where this bus meets each place in turn, going one way; null if it doesn't pass them all in that order
+function tripOn(r, places, dir){
+  const idx = r.stops.map((_, i) => i); if (dir === 'in') idx.reverse();
+  const at = []; let q = -1;
+  for (const c of places) { let k = -1; for (let x = q + 1; x < idx.length; x++) if (stopInPlace(r, idx[x], c)) { k = x; break; } if (k < 0) return null; at.push(k); q = k; }
+  // get on at the last stop of the first place before the bus reaches the second place
+  let b = at[0]; for (let x = at[0] + 1; x < at[1]; x++) if (stopInPlace(r, idx[x], places[0])) b = x;
+  return {r, dir, board: idx[b], alight: idx[at[at.length - 1]]};
+}
+function planTrips(places){
+  const now = new Date(), mins = now.getHours() * 60 + now.getMinutes(), out = [];
+  routes.forEach(r => { if (!shapeOf(r) && !r.stops) return; (r.circle ? ['out'] : ['out', 'in']).forEach(d => {
+    const m = tripOn(r, places, d); if (!m || m.board === m.alight) return;
+    const all = timesOnDir(r, m.board, today(), d), next = all.filter(x => x >= mins);
+    m.next = next; m.ride = Math.max(1, Math.round(Math.abs(off(r, m.alight, d) - off(r, m.board, d))));
+    m.first = next.length ? next[0] : 1e9; out.push(m);
+  }); });
+  // one line per bus and way, soonest first
+  const seen = new Set(); return out.sort((a, b) => a.first - b.first || a.ride - b.ride).filter(m => { const k = m.r.id + m.dir; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+let planPlaces = [], planHits = [], planShown = [];
+function planRow(k, n){
+  const ph = k === 0 ? t('planFrom') : k === n - 1 ? t('planTo') : t('planVia');
+  const c = planPlaces[k];
+  return `<div class="prow" data-k="${k}"><span class="pn">${k + 1}</span><div class="pin"><input type="search" enterkeyhint="next" autocomplete="off" class="${c ? 'ok' : ''}" placeholder="${esc(ph)}" value="${esc(c ? c.label : (planRows.typed[k] || ''))}" aria-label="${esc(t('planPlaceN', {n: k + 1}))}"><div class="mres" role="listbox" hidden></div></div>${n > 2 ? `<button type="button" class="px" aria-label="${esc(t('planRemove'))}">×</button>` : ''}</div>`;
+}
+function planRows(){ const n = Math.max(2, planPlaces.length); while (planPlaces.length < n) planPlaces.push(null); $('planRows').innerHTML = planPlaces.map((_, k) => planRow(k, n)).join(''); }
+planRows.typed = [];
+$('planOpen').addEventListener('click', () => { const b = $('planBox'), open = b.hidden; b.hidden = !open; $('planOpen').setAttribute('aria-expanded', String(open)); if (open) { planRows(); const f = $('planRows').querySelector('input'); if (f) f.focus(); } });
+$('planAdd').addEventListener('click', () => { const n = Math.max(2, planPlaces.length); planPlaces.splice(n - 1, 0, null); planRows.typed.splice(n - 1, 0, ''); planRows(); const ins = $('planRows').querySelectorAll('input'); ins[n - 1].focus(); });
+$('planRows').addEventListener('input', e => {
+  const inp = e.target.closest('input'); if (!inp) return; const row = inp.closest('.prow'), k = Number(row.dataset.k);
+  planPlaces[k] = null; planRows.typed[k] = inp.value; inp.classList.remove('ok');
+  const list = localPlaces(inp.value), box = row.querySelector('.mres'); planHits[k] = list;
+  box.innerHTML = list.map((c, j) => `<button type="button" role="option" data-j="${j}"><span class="kd">${esc(t(c.kind))}</span><span>${esc(c.label)}</span></button>`).join('');
+  box.hidden = !list.length;
+});
+$('planRows').addEventListener('click', e => {
+  const row = e.target.closest('.prow'); if (!row) return; const k = Number(row.dataset.k);
+  if (e.target.closest('.px')) { planPlaces.splice(k, 1); planRows.typed.splice(k, 1); planRows(); return; }
+  const b = e.target.closest('.mres button'); if (!b) return;
+  planPlaces[k] = planHits[k][Number(b.dataset.j)]; planRows.typed[k] = planPlaces[k].label;
+  const inp = row.querySelector('input'); inp.value = planPlaces[k].label; inp.classList.add('ok'); row.querySelector('.mres').hidden = true;
+  const nx = $('planRows').querySelectorAll('input')[k + 1]; if (nx && !nx.value) nx.focus();
+});
+$('planRows').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const row = e.target.closest('.prow'); const b = row && row.querySelector('.mres:not([hidden]) button'); if (b) b.click(); else $('planGo').click(); } });
+document.addEventListener('click', e => { if (!e.target.closest('.prow .pin')) document.querySelectorAll('.prow .mres').forEach(x => { x.hidden = true; }); });
+$('planGo').addEventListener('click', async () => {
+  const out = $('planOut');
+  // a box typed in but not picked from the list: take its best match (or look the address up)
+  for (let k = 0; k < planPlaces.length; k++) if (!planPlaces[k] && (planRows.typed[k] || '').trim()) {
+    const q = planRows.typed[k].trim(), loc = localPlaces(q);
+    if (loc.length) planPlaces[k] = loc[0];
+    else { out.innerHTML = `<p class="pmsg">${esc(t('searchingAddr'))}</p>`; try { const a = await findAddress(q); if (a.length) planPlaces[k] = a[0]; } catch (err) {} }
+    if (!planPlaces[k]) { out.innerHTML = `<p class="pmsg">${esc(t('planUnknown', {q}))}</p>`; return; }
+  }
+  const places = planPlaces.filter(Boolean); planRows();
+  if (places.length < 2) { out.innerHTML = `<p class="pmsg">${esc(t('planNeed2'))}</p>`; return; }
+  let trips = planTrips(places), partial = false;
+  if (!trips.length && places.length > 2) { trips = planTrips([places[0], places[places.length - 1]]); partial = true; }
+  planShown = trips.slice(0, 8);
+  const route = places.map(c => c.label).join(' → ');
+  if (!trips.length) { out.innerHTML = `<p class="pmsg">${esc(t('planNone', {route}))}</p>`; return; }
+  out.innerHTML = `<p class="pmsg">${esc(partial ? t('planPartial', {from: places[0].label, to: places[places.length - 1].label}) : t('planFound', {n: trips.length, route}))}</p>` + planShown.map((m, k) => {
+    const r = m.r, to = shortName(m.dir === 'out' ? r.stops[r.stops.length - 1] : r.stops[0]), nm = x => x.replace(/ · .*$/, '');
+    const nx = m.next.length ? m.next.slice(0, 3).map(fmt).join(', ') : t('planNoMore');
+    return `<div class="ptrip"><div><b class="code">${esc(r.code)}</b><b>${esc(t('busTowards', {to}))}</b></div>`
+      + `<div>${esc(t('planOn', {stop: nm(r.stops[m.board])}))} · <span class="nx">${esc(m.next.length ? t('planNext', {times: nx}) : nx)}</span></div>`
+      + `<div>${esc(t('planOff', {stop: nm(r.stops[m.alight]), min: m.ride}))}${m.next.length ? ' · ' + esc(t('planArrive', {t: fmt(m.next[0] + m.ride)})) : ''}</div>`
+      + `<button type="button" class="use" data-k="${k}">${esc(t('useThisBus'))}</button></div>`;
+  }).join('');
+});
+$('planOut').addEventListener('click', e => { const b = e.target.closest('.use'); if (!b) return; const m = planShown[Number(b.dataset.k)]; if (!m) return;
+  sel.area = m.r.area; sel.sec = null; sel.route = m.r.id; sel.stop = m.board; sel.dest = m.alight; sel.dir = m.dir; sel.useMe = false; saveSel(); renderRoutes(); startSearch();
+  window.scrollTo({top: 0, behavior: 'smooth'}); toast(t('planUsing', {code: m.r.code})); });
+Object.assign(I18N.en, {planOpen: 'Plan a trip through several places', planHelp: 'Add the places in the order you want to pass them, e.g. Inanda → KwaMashu K → Town.', planAdd: '+ Add a place', planGo: 'Find buses', planFrom: 'From (e.g. Inanda)', planVia: 'Through (e.g. KwaMashu K)', planTo: 'To (e.g. Town)', planPlaceN: 'Place {n}', planRemove: 'Remove this place', planNeed2: 'Add at least two places.', planUnknown: 'Couldn’t find “{q}”. Pick a place from the list as you type.', planNone: 'No bus goes {route} in that order. Try fewer places, or check the order.', planPartial: 'No single bus passes all of those places, but these go from {from} to {to}:', planFound: '{n} bus routes go {route}:', busTowards: 'towards {to}', planOn: 'Get on at {stop}', planNext: 'next: {times}', planNoMore: 'no more today', planOff: 'Get off at {stop}, about {min} min later', planArrive: 'arrive about {t}', planUsing: 'Showing bus {code} for your trip'});
+Object.assign(I18N.zu, {planOpen: 'Hlela uhambo ludlule ezindaweni eziningi', planHelp: 'Faka izindawo ngokulandelana ofuna ukudlula ngakho, isb. Inanda → KwaMashu K → Edolobheni.', planAdd: '+ Engeza indawo', planGo: 'Thola amabhasi', planFrom: 'Usuka (isb. Inanda)', planVia: 'Udlula (isb. KwaMashu K)', planTo: 'Uya (isb. Edolobheni)', planPlaceN: 'Indawo {n}', planRemove: 'Susa le ndawo', planNeed2: 'Faka okungenani izindawo ezimbili.', planUnknown: 'Asiyitholanga i-“{q}”. Khetha indawo ohlwini njengoba ubhala.', planNone: 'Alikho ibhasi elihamba {route} ngalokho kulandelana.', planPartial: 'Alikho ibhasi elilodwa eledlula kuzo zonke, kodwa la ahamba esuka e-{from} aye e-{to}:', planFound: 'Imizila engu-{n} ihamba {route}:', busTowards: 'eya e-{to}', planOn: 'Gibela e-{stop}', planNext: 'elilandelayo: {times}', planNoMore: 'akusekho namuhla', planOff: 'Yehla e-{stop}, cishe imizuzu engu-{min} kamuva', planArrive: 'ufike cishe ngo-{t}', planUsing: 'Sikhombisa ibhasi {code} lohambo lwakho'});
+$('mq').addEventListener('input', () => { $('mfound').hidden = true; showPlaces(localPlaces($('mq').value)); });
+$('mq').addEventListener('focus', () => { if ($('mq').value.trim()) showPlaces(localPlaces($('mq').value)); });
+$('msearch').addEventListener('submit', e => { e.preventDefault(); const loc = localPlaces($('mq').value); if (loc.length && normQ(loc[0].label) === normQ($('mq').value)) goPlace(loc[0]); else searchAddr(); });
+$('mres').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.addr) searchAddr(); else if (mqHits[Number(b.dataset.k)]) goPlace(mqHits[Number(b.dataset.k)]); });
+document.addEventListener('click', e => { if (!$('msearch').contains(e.target)) $('mres').hidden = true; });
+$('mq').addEventListener('keydown', e => { if (e.key === 'Escape') $('mres').hidden = true; });
+Object.assign(I18N.en, {mapSearchPh: 'Type a section, bus stop, place or street address', mapFind: 'Find', kSec: 'Section', kArea: 'Area', kStop: 'Bus stop', kAddr: 'Address', searchAddr: 'Search addresses for “{q}”', searchingAddr: 'Looking up the address…', noPlace: 'Nothing found. Try adding the area, like “Ntuzuma G” or “Malandela Rd, KwaMashu”.', offlineAddr: 'Street addresses need internet. Sections and bus stops still work with no data.', addrFail: 'Couldn’t look up addresses right now. Try a section or bus stop name instead.', nearestFound: 'Nearest bus stop: {stop}, {dist} away (about {min} min walk)', atStop: 'Showing buses from {stop}', farPlace: 'That place is far from our routes. The closest stop is {stop}, {dist} away.', osmCredit: 'Addresses © OpenStreetMap contributors'});
+Object.assign(I18N.zu, {mapSearchPh: 'Bhala isigaba, isitobhi, indawo noma ikheli', mapFind: 'Thola', kSec: 'Isigaba', kArea: 'Indawo', kStop: 'Isitobhi', kAddr: 'Ikheli', searchAddr: 'Sesha amakheli e-“{q}”', searchingAddr: 'Sifuna ikheli…', noPlace: 'Akutholakalanga lutho. Zama ukufaka indawo, njenge-“Ntuzuma G”.', offlineAddr: 'Amakheli adinga i-inthanethi. Izigaba nezitobhi zisasebenza ngaphandle kwedatha.', addrFail: 'Asikwazanga ukusesha amakheli manje. Zama igama lesigaba noma lesitobhi.', nearestFound: 'Isitobhi esiseduze: {stop}, {dist} kude (cishe imizuzu engu-{min} uhamba)', atStop: 'Sikhombisa amabhasi asuka e-{stop}', farPlace: 'Leyo ndawo ikude nemizila yethu. Isitobhi esiseduze yi-{stop}, {dist} kude.', osmCredit: 'Amakheli © OpenStreetMap'});
 function setTiles(){
   if (!LM || !tileLayers) return;
   const on = mapDetailed ? tileLayers.detail : tileLayers.simple, offL = mapDetailed ? tileLayers.simple : tileLayers.detail;
@@ -676,6 +914,8 @@ Object.assign(I18N.en, {allStopsTap: 'All {n} stops on this route. Tap a stop to
 Object.assign(I18N.zu, {allStopsTap: 'Zonke izitobhi ezingu-{n} kulo mzila. Thinta isitobhi ukuze uqale lapho.'});
 Object.assign(I18N.en, {tapAgainStart: 'Tap again to make this my stop', tapStopHint: 'Tap a stop on the blue line to see its name. Tap it again to start there.'});
 Object.assign(I18N.zu, {tapAgainStart: 'Thinta futhi ukuze kube yisitobhi sami', tapStopHint: 'Thinta isitobhi emugqeni oluhlaza ukubona igama laso. Siphinde usithinte ukuze uqale lapho.'});
+Object.assign(I18N.en, {allSecs: 'All of {town}', goesThrough: 'Goes through: {list}'});
+Object.assign(I18N.zu, {allSecs: 'Yonke i-{town}', goesThrough: 'Idlula e-{list}'});
 Object.assign(I18N.en, {exploreBtn: 'Show all routes and areas', busesThrough: 'Buses through {area}', busesThroughN: '{n} bus routes go through here. Tap one to use it.', useThisBus: 'Use this bus', routeLine: 'Bus {code}: {name}', cbdArea: 'City (Durban CBD)', closeX: 'Close'});
 Object.assign(I18N.zu, {exploreBtn: 'Khombisa yonke imizila nezindawo', busesThrough: 'Amabhasi adlula e-{area}', busesThroughN: 'Imizila engu-{n} idlula lapha. Thinta owodwa ukuwusebenzisa.', useThisBus: 'Sebenzisa leli bhasi', routeLine: 'Ibhasi {code}: {name}', cbdArea: 'Edolobheni (Durban CBD)', closeX: 'Vala'});
 function areaList(){
@@ -693,9 +933,14 @@ function areaList(){
   const out = Object.keys(pts).filter(n => !named[n]).map(n => ({name: n, label: n, pos: pts[n][0]}));
   Object.keys(named).forEach(n => out.push({name: n, label: n, pos: avg(named[n])}));
   if (cbd.length) out.push({name: '__cbd', label: t('cbdArea'), pos: avg(cbd)});
+  // each section gets its own label, in the middle of its named stops
+  const sp = {};
+  routes.forEach(r => { const sh = shapeOf(r); if (!sh) return; stopSecs(r).forEach((a, i) => a.forEach(x => (sp[x] = sp[x] || []).push(posAt(sh, off(r, i, 'out'))))); });
+  Object.keys(sp).sort(secSort).forEach(x => out.push({name: 'sec:' + x, label: x, sec: x, pos: avg(sp[x])}));
   areaList.c = out; areaList.f = routes; return out;
 }
 function routesThrough(a){
+  if (a.sec) return routes.filter(r => shapeOf(r) && routeSecs(r).includes(a.sec));
   return routes.filter(r => shapeOf(r) && (a.name === '__cbd' ? r.stops.some(s => /Durban CBD/.test(s)) : (r.area === a.name || zonesOf(r).includes(a.name))));
 }
 function xStyle(ids){
@@ -1407,7 +1652,8 @@ function renderAdmin(){
 function fillForm(r){ $('fId').value=r?r.id:''; $('fArea').value=r?r.area:''; $('fCode').value=r?r.code:''; $('fName').value=r?r.name:''; $('fStops').value=r?r.stops.join('\n'):''; $('fMins').value=r?r.minsPerStop:3; $('fFirst').value=r?r.firstBus:'05:30'; $('fLast').value=r?r.lastBus:'21:00'; $('fEvery').value=r&&r.everyMins?r.everyMins:30; }
 
 $('routes').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.route=b.dataset.id; const rr = routes.find(x => x.id === sel.route); sel.stop = rr ? areaStop(rr, sel.area) : 0; if (rr) sel.dir = areaDir(rr, sel.stop); sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
-$('areas').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.area=b.dataset.area; sel.route=null; sel.stop=0; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
+$('secs').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.sec=b.dataset.sec || null; sel.route=null; sel.stop=0; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
+$('areas').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.area=b.dataset.area; sel.sec=null; sel.route=null; sel.stop=0; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
 $('day').addEventListener('change', e => { day=e.target.value; renderStrip(); });
 $('dir').addEventListener('change', e => {
   const v = e.target.value;
@@ -1417,6 +1663,32 @@ $('dir').addEventListener('change', e => {
     sel.route = rid; sel.dir = d; sel.stop = Number(j); sel.dest = -1; sel.useMe = false; saveSel(); renderRoutes(); startSearch(); return;
   }
   sel.dir=v; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
+// Tap-to-open, tap-again-to-close lists for the long stop menus (the real <select> stays underneath and keeps the value).
+function pickerFor(id){
+  const s = $(id); if (!s || s.dataset.pk) return; s.dataset.pk = '1';
+  const w = document.createElement('div'); w.className = 'pk';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pk-btn'; b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
+  const l = document.createElement('div'); l.className = 'pk-list'; l.setAttribute('role', 'listbox'); l.hidden = true;
+  s.parentNode.insertBefore(w, s); w.append(s, b, l); s.classList.add('pk-native');
+  const lab = document.querySelector(`label[for="${id}"]`); if (lab) { if (!lab.id) lab.id = id + 'Lab'; b.setAttribute('aria-labelledby', lab.id + ' ' + (b.id = id + 'Btn')); lab.addEventListener('click', e => { e.preventDefault(); b.click(); }); }
+  const label = () => { const o = s.options[s.selectedIndex]; b.textContent = o ? o.textContent : ''; b.disabled = s.disabled || !s.options.length; if (b.disabled) close(); };
+  function close(){ l.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+  function open(){
+    let k = 0; const row = o => { const i = k++; return `<button type="button" role="option" data-i="${i}" aria-selected="${i === s.selectedIndex}"${o.disabled ? ' disabled' : ''}>${esc(o.textContent)}</button>`; };
+    l.innerHTML = [...s.children].map(c => c.tagName === 'OPTGROUP' ? `<div class="pk-grp">${esc(c.label)}</div>` + [...c.children].map(row).join('') : row(c)).join('');
+    l.hidden = false; b.setAttribute('aria-expanded', 'true');
+    const c = l.querySelector('[aria-selected=true]'); if (c) l.scrollTop = c.offsetTop - l.clientHeight / 2 + c.offsetHeight / 2;
+  }
+  b.addEventListener('click', () => { if (l.hidden) { document.querySelectorAll('.pk-list').forEach(x => { if (x !== l && !x.hidden) x.previousElementSibling.click(); }); open(); } else close(); });
+  l.addEventListener('click', e => { const o = e.target.closest('[data-i]'); if (!o || o.disabled) return; s.selectedIndex = Number(o.dataset.i); close(); s.dispatchEvent(new Event('change', {bubbles: true})); });
+  document.addEventListener('click', e => { if (!w.contains(e.target)) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !l.hidden) { close(); b.focus(); } });
+  // the app sets the menu's options and value directly, so follow both
+  new MutationObserver(() => { label(); if (!l.hidden) open(); }).observe(s, {childList: true, subtree: true, attributes: true});
+  ['value', 'selectedIndex'].forEach(k => { const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, k); Object.defineProperty(s, k, {configurable: true, get(){ return d.get.call(s); }, set(v){ d.set.call(s, v); label(); }}); });
+  label();
+}
+pickerFor('mystop'); pickerFor('dest');
 $('mystop').addEventListener('change', e => { if (e.target.value === 'me') { sel.useMe = true; saveSel(); findMe(true); return; } sel.useMe = false; $('locMsg').hidden = true; sel.stop=Number(e.target.value); saveSel(); renderRoutes(); startSearch(); });
 $('alts').addEventListener('click', e => { const b = e.target.closest('.alt'); if (!b) return; const x = altList[Number(b.dataset.k)]; if (!x) return; sel.area = x.r.area; sel.route = x.r.id; sel.dir = x.dir; sel.stop = x.i; sel.dest = x.j; sel.useMe = false; saveSel(); renderRoutes(); startSearch(); $('sign').scrollIntoView({behavior: 'smooth', block: 'center'}); });
 $('dest').addEventListener('change', e => { const v = e.target.value;
