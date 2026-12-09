@@ -65,6 +65,7 @@ body.wz-choosing #trip,body.wz-choosing #routeNote,body.wz-choosing main > .row,
 #routes.grouped .chip{white-space:normal;text-align:left;flex:0 1 auto;max-width:100%;min-width:0;overflow-wrap:anywhere}
 #routes .chip{font-size:13.5px;font-weight:500;padding:6px 12px;min-height:36px;border-width:1.5px}
 #secs .chip{font-size:13.5px;padding:5px 12px;min-height:36px;border-width:1.5px;border-color:var(--sea);color:var(--sea)}#secs .chip[aria-pressed=true]{background:#e3f1f2;color:var(--ink);border-color:var(--sea)}
+#routes .chip .vial{display:block;font-size:12px;font-weight:600;color:#1864ab;margin-top:2px;line-height:1.3}#routes .chip[aria-pressed=true] .vial{color:#cfe3ff}
 #routes .chip .secl{display:block;font-size:11.5px;opacity:.75;margin-top:2px;font-weight:600}#routes .chip[aria-pressed=true] .secl{opacity:.9}
 #areas .chip{border-color:var(--sea);color:var(--sea)}#areas .chip[aria-pressed=true]{background:var(--sea);color:#fff}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -560,7 +561,7 @@ function renderRoutes(){
   if (!inArea.some(r => r.id === sel.route) && inArea.length) { sel.route = inArea[0].id; sel.stop = areaStop(inArea[0], sel.area); sel.dir = areaDir(inArea[0], sel.stop); }
   ui.seen = sel.route;
   const dirFrom = r => r.id === sel.route ? sel.dir : (r.area === sel.area && !sel.sec) ? 'out' : areaDir(r, areaStop(r, sel.area));
-  const chip = r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route && ui.busPicked}"><span class="cn">${esc(r.code)} · ${esc(r.id === sel.route ? dirName(r, sel.dir) : r.area !== sel.area && !sel.sec ? dirName(r, dirFrom(r)) : r.name)}</span>${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(dirFrom(r) === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r)))}</small>` : ''}</button>`;
+  const chip = r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route && ui.busPicked}"><span class="cn">${esc(r.code)} · ${esc(dirName(r, dirFrom(r)))}</span>${viaShort(r, dirFrom(r)) ? `<small class="vial">${esc(viaShort(r, dirFrom(r)))}</small>` : ''}${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(dirFrom(r) === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r)))}</small>` : ''}</button>`;
   const grouped = inArea.length > 6;
   $('routes').classList.toggle('grouped', grouped);
   if (!grouped) $('routes').innerHTML = inArea.map(chip).join('');
@@ -1058,6 +1059,8 @@ Object.assign(I18N.en, {altSameWay: 'Same way as your bus', altOtherWay: 'Same p
 Object.assign(I18N.zu, {altSameWay: 'Indlela efanayo nebhasi lakho', altOtherWay: 'Indawo efanayo, enye indlela'});
 Object.assign(I18N.en, {dirOut: 'This way: from {from} to {to}.', dirBack: 'This way: from {from} back to {to}, on the same roads in the other direction.', dirBackShort: 'Going from {from} back to {to}, the same roads the other way.', stopsFromYou: 'Stops from yours ({n} more): {list}', noteOtherWay: 'More about this route (written for the trip from {from} to {to}):', noteThisWay: 'More about this route:', wayVia: 'From {from} via {list} to {to}.', wayDirect: 'From {from} straight to {to}.', backTown: 'Through town it comes back via {list}.'});
 Object.assign(I18N.zu, {dirOut: 'Le ndlela: isuka e-{from} iye e-{to}.', dirBack: 'Le ndlela: isuka e-{from} ibuyele e-{to}, ngemigwaqo efanayo ngakolunye uhlangothi.', dirBackShort: 'Lisuka e-{from} libuyela e-{to}, imigwaqo efanayo ngakolunye uhlangothi.', stopsFromYou: 'Izitobhi kusukela kwesakho (ezinye ezingu-{n}): {list}', noteOtherWay: 'Okunye ngalo mzila (kubhalelwe uhambo olusuka e-{from} luye e-{to}):', noteThisWay: 'Okunye ngalo mzila:', wayVia: 'Lisuka e-{from} lidlula e-{list} liye e-{to}.', wayDirect: 'Lisuka e-{from} liye ngqo e-{to}.', backTown: 'Edolobheni libuya ngo-{list}.'});
+Object.assign(I18N.en, {headsVia: '→ {to} · via {list}', viaOnly: 'via {list}'});
+Object.assign(I18N.zu, {headsVia: '→ {to} · ngo-{list}', viaOnly: 'ngo-{list}'});
 Object.assign(I18N.en, {rowArea: 'Area', rowSec: 'Section', rowBus: 'Bus', tapChoose: 'Tap to choose'});
 Object.assign(I18N.zu, {rowArea: 'Indawo', rowSec: 'Isigaba', rowBus: 'Ibhasi', tapChoose: 'Thinta ukukhetha'});
 Object.assign(I18N.en, {stepArea: '1. Where are you?', stepSec: '2. Which part of {town}?', stepBus: '{n}. Pick your bus from {area}', changeStep: 'Change {what}'});
@@ -1371,8 +1374,8 @@ function kmBetween(sh, a, b){
 }
 Object.assign(I18N.en, {thisBus: 'This bus ({code})', otherTowards: 'Other buses towards {stop}', busNext: 'Bus {code} · next {t}', noneLeft: 'none left today'});
 Object.assign(I18N.zu, {thisBus: 'Leli bhasi ({code})', otherTowards: 'Amanye amabhasi aya e-{stop}', busNext: 'Ibhasi {code} · elilandelayo {t}', noneLeft: 'awekho namuhla'});
-Object.assign(I18N.en, {wayTown: 'To town', wayBluff: 'Bluff side', waySouth: 'Umlazi & south', wayLocal: 'KwaMashu, Ntuzuma & Inanda', wayNorth: 'Umhlanga & north', wayWest: 'Pinetown & west', wayCircle: 'Local trips in town', wayOther: 'Other places', busTo: 'Bus {code} to {to}', viaWord: 'via {via}', nextWord: 'next {t}', thisBusTag: '(this bus)'});
-Object.assign(I18N.zu, {wayTown: 'Edolobheni', wayBluff: 'Ngase-Bluff', waySouth: 'EMlazi naseningizimu', wayLocal: 'KwaMashu, Ntuzuma ne-Inanda', wayNorth: 'EMhlanga nasenyakatho', wayWest: 'EPinetown nasentshonalanga', wayCircle: 'Uhambo lwasedolobheni', wayOther: 'Ezinye izindawo', busTo: 'Ibhasi {code} eya e-{to}', viaWord: 'ngo-{via}', nextWord: 'elilandelayo {t}', thisBusTag: '(leli bhasi)'});
+Object.assign(I18N.en, {wayTown: 'City, Point & Berea', wayBluff: 'Bluff side', waySouth: 'Umlazi & south', wayLocal: 'KwaMashu, Ntuzuma & Inanda', wayNorth: 'Umhlanga & north', wayWest: 'Pinetown & west', wayCircle: 'Local trips in town', wayOther: 'Other places', busTo: 'Bus {code} to {to}', viaWord: 'via {via}', nextWord: 'next {t}', thisBusTag: '(this bus)'});
+Object.assign(I18N.zu, {wayTown: 'Edolobheni, ePoint naseBerea', wayBluff: 'Ngase-Bluff', waySouth: 'EMlazi naseningizimu', wayLocal: 'KwaMashu, Ntuzuma ne-Inanda', wayNorth: 'EMhlanga nasenyakatho', wayWest: 'EPinetown nasentshonalanga', wayCircle: 'Uhambo lwasedolobheni', wayOther: 'Ezinye izindawo', busTo: 'Ibhasi {code} eya e-{to}', viaWord: 'ngo-{via}', nextWord: 'elilandelayo {t}', thisBusTag: '(leli bhasi)'});
 // which way a bus heads from here, judged by where it ends up
 // Which way a bus heads, from the place it ends up: town, the Bluff side, Umlazi and the south, the townships up north, Umhlanga and the north, or inland
 const WAYS = [
@@ -1516,6 +1519,13 @@ function pathOf(r, dir){
 }
 // the note's own words for the way back through town, if it has them
 function backWords(r){ const m = /\bback (?:via|along|through) ([^.;]+)/i.exec(r.note || ''); return m ? m[1].trim() : ''; }
+// "→ Gwala's House · via Umgeni Rd, North Coast Rd, Newtown A": where it heads and up to four places on the way
+function viaShort(r, dir){
+  const p = pathOf(r, dir); if (p.length < 2) return '';
+  const mid = p.slice(1, -1), n = Math.min(4, mid.length), pick = [];
+  for (let k = 0; k < n; k++) { const x = mid[Math.min(mid.length - 1, Math.round((k + 0.5) * mid.length / n - 0.5))]; if (!pick.includes(x)) pick.push(x); }
+  return r.circle ? (pick.length ? t('viaOnly', {list: pick.join(', ')}) : '') : t('headsVia', {to: p[p.length - 1], list: pick.join(', ')}) .replace(/ · via $/, '');
+}
 function wayText(r, dir, short){
   const p = pathOf(r, dir); if (p.length < 2) return '';
   const mid = p.slice(1, -1), list = short && mid.length > 5 ? mid.slice(0, 5).concat('…') : mid;
