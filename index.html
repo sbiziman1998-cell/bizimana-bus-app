@@ -82,9 +82,13 @@ select,input,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;bo
 .stimes summary::-webkit-details-marker{display:none}
 .stimes summary::before{content:'';width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .2s}
 .stimes[open] summary::before{transform:rotate(-135deg) translateX(-2px)}
-.stimes .tl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.stimes .tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:10px}
 .stimes .tl span{background:rgba(255,255,255,.12);border-radius:8px;padding:4px 9px;font-size:15px;font-variant-numeric:tabular-nums;text-align:center;line-height:1.2}
-.stimes .tl span small{display:block;font-size:10.5px;opacity:.7;font-weight:600}
+.stimes .tl span small{display:block;font-size:10.5px;opacity:.7;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stimes .tl span.gone{opacity:.4}
+.stimes .tl span.nx{background:#ff5a3c;font-weight:700}
+.stimes .tl .more{grid-column:1/-1;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:inherit;font:600 14.5px Inter,sans-serif;min-height:44px;cursor:pointer}
+.stimes .tl .more:hover{background:rgba(255,255,255,.26)}
 .sign .code{position:absolute;right:16px;top:16px;background:var(--coral);color:#fff;font:800 18px Archivo,sans-serif;border-radius:8px;padding:4px 10px}
 .btn{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;background:var(--coral);color:#fff;font:700 18px Archivo,sans-serif;padding:16px;min-height:56px;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}
@@ -141,6 +145,7 @@ h2{font-size:20px;margin:28px 0 8px}
 .mwrap{position:relative}
 .map .hit{cursor:pointer}
 .sign .later{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.sign .later[hidden]{display:none}
 .sign .later::after{content:'›';font-size:18px;line-height:1}
 .offbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;background:#14232a;color:#fff;border-radius:999px;padding:7px 14px;font:600 13px Inter,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.3);max-width:calc(100% - 24px);text-align:center}
 .offbar[hidden]{display:none}
@@ -219,8 +224,8 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 #lmap.picking{cursor:crosshair}
 .mchip .pc{margin-top:6px;border:0;background:#14232a;color:#fff;border-radius:999px;padding:6px 14px;font:600 13px Inter,sans-serif;min-height:34px;cursor:pointer}
 .bzw{background:none;border:0}
-.bz-area{background:rgba(255,255,255,.92);color:#14232a;border:1.5px solid #1c7ed6;border-radius:999px;padding:3px 10px;font:700 12px Inter,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:pointer}
-.bz-area:hover{background:#1c7ed6;color:#fff}
+.bz-area{color:#3d4d55;font:600 10.5px/1 Inter,sans-serif;letter-spacing:.01em;padding:4px 3px;cursor:pointer;opacity:.8;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.bz-area:hover{color:#1c7ed6;opacity:1;text-decoration:underline}
 #lmap.zin .bz-area{display:none}
 .mui.xopen .mchip{display:none}
 .mexp{position:absolute;left:10px;right:66px;bottom:28px;max-height:42%;overflow:auto;background:#fff;color:#14232a;border-radius:14px;padding:10px 12px;box-shadow:0 3px 16px rgba(0,0,0,.25);pointer-events:auto;font:500 13px/1.35 Inter,sans-serif}
@@ -234,6 +239,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .bz-bus{display:flex;align-items:center;gap:5px;background:#fff;color:#14232a;border-radius:999px;padding:3px 9px 3px 3px;font:800 12px Archivo,Inter,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);transition:transform .3s}
 .bz-bus i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#0b6e74;color:#0b6e74}
 .bz-bus i svg{color:#fff}
+.bz-bus.sm{padding:2px;opacity:.9}
 .bz-bus.nx{background:#ff5a3c;color:#fff;font-size:13.5px;padding:4px 11px 4px 4px;box-shadow:0 3px 12px rgba(255,90,60,.5)}
 .bz-bus.nx i{background:#fff;width:26px;height:26px}
 .bz-bus.nx i svg{color:#ff5a3c}
@@ -569,7 +575,7 @@ function updateBuses(){
   show.forEach(x => {
     const isNext = next && x.k === next.k, waiting = !x.run;
     const p = waiting ? posAt(sh, off(r, start, 'out')) : posAt(sh, x.outOff);
-    const html = `<i>${BUS_SVG}</i>${esc(r.code)}${isNext && waiting ? ' · ' + fmt(x.dep) : ''}`, cls = 'bz-bus' + (isNext ? ' nx' : '');
+    const html = isNext ? `<i>${BUS_SVG}</i>${esc(r.code)}${waiting ? ' · ' + fmt(x.dep) : ''}` : `<i>${BUS_SVG}</i>`, cls = 'bz-bus' + (isNext ? ' nx' : ' sm');
     keep[x.k] = 1;
     if (busMk[x.k]) { busMk[x.k].setLatLng(p); if (busMk[x.k]._bzCls !== cls + html) { busMk[x.k].setIcon(busIcon(html, cls)); busMk[x.k]._bzCls = cls + html; } }
     else { busMk[x.k] = L.marker(p, {icon: busIcon(html, cls), zIndexOffset: isNext ? 800 : 500, keyboard: false}).addTo(LB); busMk[x.k]._bzCls = cls + html; }
@@ -682,7 +688,7 @@ function xStyle(ids){
   const on = ids ? new Set(ids) : null;
   Object.entries(xLines).forEach(([id, l]) => {
     if (on && on.has(id)) { l.setStyle({color: '#1c7ed6', weight: 5, opacity: .95}); l.bringToFront(); }
-    else l.setStyle({color: '#4b5b62', weight: 2.5, opacity: on ? .12 : .32});
+    else l.setStyle({color: '#4b5b62', weight: 2, opacity: on ? .06 : .16});
   });
 }
 function useRoute(o, near){
@@ -713,11 +719,13 @@ function drawExplore(r){
   if (!LM.hasLayer || !LM.hasLayer(LX)) LX.addTo(LM);
   routes.forEach(o => {
     const sh = shapeOf(o); if (!sh || (r && o.id === r.id)) return;
-    const l = L.polyline(sh.map(q => [q[0], q[1]]), {color: '#4b5b62', weight: 2.5, opacity: .32});
-    l.bindTooltip(esc(t('routeLine', {code: o.code, name: o.name || ''})), {sticky: true});
-    l.on('mouseover', () => { xStyle([o.id]); }).on('mouseout', () => xStyle(xPinned));
-    l.on('click', e => { L.DomEvent && L.DomEvent.stopPropagation && L.DomEvent.stopPropagation(e); if (picking) placeChosen(e.latlng.lat, e.latlng.lng); else pinRoute(o, [e.latlng.lat, e.latlng.lng]); });
-    l.addTo(LX); xLines[o.id] = l;
+    const pts = sh.map(q => [q[0], q[1]]);
+    const l = L.polyline(pts, {color: '#4b5b62', weight: 2, opacity: .16, interactive: false});
+    const hit = L.polyline(pts, {color: '#000', weight: 16, opacity: 0.001});
+    hit.bindTooltip(esc(t('routeLine', {code: o.code, name: o.name || ''})), {sticky: true});
+    hit.on('mouseover', () => { xStyle([o.id]); }).on('mouseout', () => xStyle(xPinned));
+    hit.on('click', e => { L.DomEvent && L.DomEvent.stopPropagation && L.DomEvent.stopPropagation(e); if (picking) placeChosen(e.latlng.lat, e.latlng.lng); else pinRoute(o, [e.latlng.lat, e.latlng.lng]); });
+    l.addTo(LX); hit.addTo(LX); xLines[o.id] = l;
   });
   areaList().forEach(a => {
     const m = L.marker(a.pos, {icon: busIcon(`${esc(a.label.split(/,| &| \(/)[0])}`, 'bz-area'), zIndexOffset: 300, riseOnHover: true});
@@ -727,6 +735,7 @@ function drawExplore(r){
   });
   xStyle(xPinned);
 }
+const hasDestEarly = r => sel.dest >= 0 && sel.dest < r.stops.length && sel.dest !== sel.stop;
 function renderLeaflet(r, sh){
   let el = $('lmap');
   if (!el) {
@@ -775,13 +784,13 @@ function renderLeaflet(r, sh){
   const css = getComputedStyle(document.documentElement), col = v => (css.getPropertyValue(v) || '').trim();
   const routeCol = col('--sea') || '#0b6e74';
   const line = sh.map(q => [q[0], q[1]]);
-  L.polyline(line, {color: '#ffffff', weight: 8, opacity: .9, interactive: false}).addTo(LL);
-  L.polyline(line, {color: routeCol, weight: 4, opacity: .45, interactive: false}).addTo(LL);
+  L.polyline(line, {color: '#ffffff', weight: 10, opacity: .95, interactive: false}).addTo(LL);
+  L.polyline(line, {color: routeCol, weight: 6, opacity: hasDestEarly(r) ? .55 : .95, interactive: false}).addTo(LL);
   const hasDest = sel.dest >= 0 && sel.dest < r.stops.length && sel.dest !== sel.stop;
   if (hasDest) {
     const a = off(r, sel.stop, 'out'), b = off(r, sel.dest, 'out'), seg = segmentOf(sh, Math.min(a, b), Math.max(a, b));
-    L.polyline(seg, {color: '#ffffff', weight: 12, opacity: 1, interactive: false}).addTo(LL);
-    L.polyline(seg, {color: routeCol, weight: 7, opacity: 1, interactive: false}).addTo(LL);
+    L.polyline(seg, {color: '#ffffff', weight: 13, opacity: 1, interactive: false}).addTo(LL);
+    L.polyline(seg, {color: routeCol, weight: 8, opacity: 1, interactive: false}).addTo(LL);
   }
   r.stops.forEach((s, i) => {
     if (i === sel.stop || (hasDest && i === sel.dest)) return;
@@ -1176,14 +1185,24 @@ function mergedNextDay(){
   for (let k = 1; k <= 7; k++) { const m = mergedOn(k); if (m.length) return {t: m[0].t, code: m[0].code, name: dayLabel(k)}; }
   return null;
 }
+Object.assign(I18N.en, {todayTimes: "Today's bus times at your stop", pickTimeDay: 'Choose a time or another day'});
+Object.assign(I18N.zu, {todayTimes: 'Izikhathi zamabhasi zanamuhla esitobhini sakho', pickTimeDay: 'Khetha isikhathi noma olunye usuku'});
+// the dropdown in the time box: every bus today (gone ones faded, the next one lit), then a way into the time picker
+function showTodayDrop(mt, n, nx){
+  const box = $('signTimes'), r = route(); if (!mt.length) return;
+  box.querySelector('summary').textContent = t('todayTimes');
+  box.querySelector('.tl').innerHTML = mt.map(x => `<span class="${x.t < n ? 'gone' : ''}${x.t === nx ? ' nx' : ''}">${fmt(x.t)}${r && x.code !== r.code ? `<small>${esc(x.code)}</small>` : ''}</span>`).join('')
+    + `<button type="button" class="more">${esc(t('pickTimeDay'))} ›</button>`;
+  box.hidden = false; $('laterHint').hidden = true;
+}
 function showSignTimes(r, i, fromToday){
   const box = $('signTimes');
   for (let k = fromToday ? 0 : 1; k <= 7; k++) {
     const m = mergedOn(k);
     if (!m.length) continue;
     box.querySelector('summary').textContent = t('stopTimes', {day: dayLabel(k)});
-    box.querySelector('.tl').innerHTML = [...new Set(m.map(x => x.t))].map(x => `<span>${fmt(x)}</span>`).join('');
-    box.hidden = false; return;
+    box.querySelector('.tl').innerHTML = [...new Set(m.map(x => x.t))].map(x => `<span>${fmt(x)}</span>`).join('') + `<button type="button" class="more">${esc(t('pickTimeDay'))} ›</button>`;
+    box.hidden = false; $('laterHint').hidden = true; return;
   }
 }
 Object.assign(I18N.en, {laterBuses: 'Bus times at your stop', tapLater: 'See bus times, earlier or later', today: 'Today', noMoreToday: 'No more buses today. Pick another day above.', noneThatDay: 'No buses on this day.', nextTag: 'Next', inMinS: 'in {n} min', inHourS: 'in {h} h {m} min', atStopTowards: '{stop} · towards {to}'});
@@ -1281,6 +1300,7 @@ function renderSign(){
       $('signTop').textContent = t('nextSched');
       $('eta').textContent = fmt(nx);
       $('signNote').textContent = (wait <= 1 ? t('dueNow') : wait < 60 ? t('inMin', {n: wait}) : t('inHour', {h: Math.floor(wait/60), m: wait%60})) + ' · ' + t('fromTimetable');
+      showTodayDrop(mt, n, nx);
       return;
     }
     if (r.departures) {
@@ -1399,7 +1419,7 @@ applyStatic();
 setInterval(() => { renderStrip(); renderSign(); renderAlts(); }, 30000);
 setInterval(() => { if (cdTarget === null) return; if (cdTarget - Date.now() <= 0) { renderSign(); return; } $('eta').textContent = cdText(); }, 1000);
 
-$('signTimes').addEventListener('click', e => e.stopPropagation());
+$('signTimes').addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('.more') && route()) { tsAt = null; openTimes(0); } });
 $('sign').addEventListener('click', e => { if (e.target.closest('.stimes')) return; if (route()) { tsAt = null; openTimes(0); } });
 $('tsClose').addEventListener('click', closeTimes);
 $('tsAt').addEventListener('change', e => { const v = e.target.value; if (!v) { tsAt = null; } else { const [hh, mm] = v.split(':').map(Number); tsAt = hh * 60 + mm; } openTimes(tsDay); });
