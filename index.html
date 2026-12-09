@@ -224,11 +224,13 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 #lmap.picking{cursor:crosshair}
 .mchip .pc{margin-top:6px;border:0;background:#14232a;color:#fff;border-radius:999px;padding:6px 14px;font:600 13px Inter,sans-serif;min-height:34px;cursor:pointer}
 .bzw{background:none;border:0}
-.bz-area{color:#3d4d55;font:600 10.5px/1 Inter,sans-serif;letter-spacing:.01em;padding:4px 3px;cursor:pointer;opacity:.8;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
-.bz-area:hover{color:#1c7ed6;opacity:1;text-decoration:underline}
+.bz-area{color:#4b5b62;font:400 10.5px/1 Inter,sans-serif;letter-spacing:.01em;padding:5px 4px;cursor:pointer;opacity:.6;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;transition:opacity .15s,font-size .15s,color .15s}
+.bz-area:hover,.bz-area.on{color:#1c7ed6;opacity:1;font-weight:700;font-size:12.5px}
+.bz-xstop{background:#fff;color:#14232a;border:2px solid #1c7ed6;border-radius:9px;padding:5px 9px;font:600 12px/1.3 Inter,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25);transform:translate(-50%,calc(-100% - 12px))}
+.bz-xstop small{display:block;color:#1c7ed6;font-weight:700;font-size:11px}
 #lmap.zin .bz-area{display:none}
 .mui.xopen .mchip{display:none}
-.mexp{position:absolute;left:10px;right:66px;bottom:28px;max-height:42%;overflow:auto;background:#fff;color:#14232a;border-radius:14px;padding:10px 12px;box-shadow:0 3px 16px rgba(0,0,0,.25);pointer-events:auto;font:500 13px/1.35 Inter,sans-serif}
+.mexp{position:absolute;left:10px;right:66px;top:10px;max-height:40%;overflow:auto;background:#fff;color:#14232a;border-radius:14px;padding:10px 12px;box-shadow:0 3px 16px rgba(0,0,0,.25);pointer-events:auto;font:500 13px/1.35 Inter,sans-serif}
 .mexp b{display:block;font-size:14.5px;padding-right:30px}.mexp span{display:block;color:#4b5b62;font-size:12.5px;margin:2px 0 6px}
 .mexp .x{position:absolute;right:4px;top:2px;border:0;background:none;font-size:22px;min-width:40px;min-height:40px;cursor:pointer;color:#4b5b62}
 .mexp .rl{display:flex;flex-direction:column;gap:4px}
@@ -660,8 +662,10 @@ function setTiles(){
   if (!LM.hasLayer || !LM.hasLayer(on)) on.addTo(LM);
 }
 // Explore: every route faintly, area names on top; hover or tap to light up the buses that go there
-let LX = null, xLines = {}, xPinned = null, mapExplore = true;
+let LX = null, xLines = {}, xPinned = null, mapExplore = true, LXS = null, xArmed = null;
 try { mapExplore = localStorage.getItem('hamba-explore') !== 'off'; } catch (e) {}
+Object.assign(I18N.en, {tapAgainStart: 'Tap again to make this my stop', tapStopHint: 'Tap a stop on the blue line to see its name. Tap it again to start there.'});
+Object.assign(I18N.zu, {tapAgainStart: 'Thinta futhi ukuze kube yisitobhi sami', tapStopHint: 'Thinta isitobhi emugqeni oluhlaza ukubona igama laso. Siphinde usithinte ukuze uqale lapho.'});
 Object.assign(I18N.en, {exploreBtn: 'Show all routes and areas', busesThrough: 'Buses through {area}', busesThroughN: '{n} bus routes go through here. Tap one to use it.', useThisBus: 'Use this bus', routeLine: 'Bus {code}: {name}', cbdArea: 'City (Durban CBD)', closeX: 'Close'});
 Object.assign(I18N.zu, {exploreBtn: 'Khombisa yonke imizila nezindawo', busesThrough: 'Amabhasi adlula e-{area}', busesThroughN: 'Imizila engu-{n} idlula lapha. Thinta owodwa ukuwusebenzisa.', useThisBus: 'Sebenzisa leli bhasi', routeLine: 'Ibhasi {code}: {name}', cbdArea: 'Edolobheni (Durban CBD)', closeX: 'Vala'});
 function areaList(){
@@ -691,12 +695,31 @@ function xStyle(ids){
     else l.setStyle({color: '#4b5b62', weight: 2, opacity: on ? .06 : .16});
   });
 }
-function useRoute(o, near){
-  const sh = shapeOf(o); let k = 0, bd = 1e9;
-  if (sh && near) o.stops.forEach((_, i) => { const d = geoKm(posAt(sh, off(o, i, 'out')), near); if (d < bd) { bd = d; k = i; } });
+function clearXStops(){ if (LXS) LXS.clearLayers(); xArmed = null; }
+// all the stops of a route you tapped: tap a stop to see its name, tap it again to make it your stop
+function showXStops(o){
+  if (!LM) return; if (!LXS) LXS = L.layerGroup().addTo(LM); clearXStops();
+  const sh = shapeOf(o); if (!sh) return;
+  let label = null;
+  o.stops.forEach((s, j) => {
+    const p = posAt(sh, off(o, j, 'out'));
+    const m = L.circleMarker(p, {radius: 6, color: '#1c7ed6', weight: 2.5, fillColor: '#fff', fillOpacity: 1}).addTo(LXS);
+    m.on('click', e => {
+      if (L.DomEvent && L.DomEvent.stopPropagation) L.DomEvent.stopPropagation(e);
+      if (picking) { placeChosen(p[0], p[1]); return; }
+      if (xArmed === o.id + '|' + j) { useRoute(o, null, j); return; }
+      xArmed = o.id + '|' + j;
+      if (label) LXS.removeLayer(label);
+      label = L.marker(p, {icon: busIcon(`${esc(s)}<small>${esc(t('tapAgainStart'))}</small>`, 'bz-xstop'), zIndexOffset: 1200, interactive: false}).addTo(LXS);
+    });
+  });
+}
+function useRoute(o, near, kk){
+  const sh = shapeOf(o); let k = kk === undefined ? 0 : kk, bd = 1e9;
+  if (kk === undefined && sh && near) o.stops.forEach((_, i) => { const d = geoKm(posAt(sh, off(o, i, 'out')), near); if (d < bd) { bd = d; k = i; } });
   if (sel.area && o.area !== sel.area && !passes(o, sel.area)) sel.area = o.area;
   sel.route = o.id; sel.stop = k; sel.dir = k < o.stops.length - 1 ? 'out' : 'in'; sel.dest = -1; sel.useMe = false;
-  xPinned = null; xPanel(null); if (LM) LM._bzKey = null;
+  xPinned = null; xPanel(null); clearXStops(); if (LM) LM._bzKey = null;
   saveSel(); renderRoutes(); startSearch();
 }
 function xPanel(info){
@@ -706,15 +729,17 @@ function xPanel(info){
   p.innerHTML = `<button type="button" class="x" id="mexpX" aria-label="${esc(t('closeX'))}">×</button><b>${esc(info.title)}</b>${info.sub ? `<span>${esc(info.sub)}</span>` : ''}<div class="rl">` +
     info.list.map((o, i) => `<button type="button" data-i="${i}"><em>${esc(o.code)}</em>${esc(shortName(o.stops[0]))} – ${esc(shortName(o.stops[o.stops.length-1]))}</button>`).join('') + '</div>';
   p.hidden = false;
-  $('mexpX').addEventListener('click', () => { xPinned = null; xPanel(null); xStyle(null); });
+  $('mexpX').addEventListener('click', () => { xPinned = null; xPanel(null); xStyle(null); clearXStops(); areaOn(null); });
   p.querySelectorAll('.rl button').forEach(b => b.addEventListener('click', () => useRoute(info.list[Number(b.dataset.i)], info.near)));
 }
-function pinArea(a){ const list = routesThrough(a); xPinned = list.map(r => r.id); xStyle(xPinned); xPanel({title: t('busesThrough', {area: a.label}), sub: t('busesThroughN', {n: list.length}), list, near: a.pos}); }
-function pinRoute(o, at){ xPinned = [o.id]; xStyle(xPinned); xPanel({title: t('routeLine', {code: o.code, name: o.name || (shortName(o.stops[0]) + ' – ' + shortName(o.stops[o.stops.length-1]))}), sub: '', list: [o], near: at}); }
+let areaMk = {};
+function areaOn(name){ Object.entries(areaMk).forEach(([n, m]) => { const el = m.getElement && m.getElement(); const d = el && el.querySelector('.bz-area'); if (d) d.classList.toggle('on', n === name); }); }
+function pinArea(a){ clearXStops(); areaOn(a.name); const list = routesThrough(a); xPinned = list.map(r => r.id); xStyle(xPinned); xPanel({title: t('busesThrough', {area: a.label}), sub: t('busesThroughN', {n: list.length}), list, near: a.pos}); }
+function pinRoute(o, at){ areaOn(null); showXStops(o); xPinned = [o.id]; xStyle(xPinned); xPanel({title: t('routeLine', {code: o.code, name: o.name || (shortName(o.stops[0]) + ' – ' + shortName(o.stops[o.stops.length-1]))}), sub: t('tapStopHint'), list: [o], near: at}); }
 function drawExplore(r){
   if (!LM) return;
   if (!LX) LX = L.layerGroup();
-  LX.clearLayers(); xLines = {};
+  LX.clearLayers(); xLines = {}; areaMk = {}; clearXStops();
   if (!mapExplore) { if (LM.hasLayer && LM.hasLayer(LX)) LM.removeLayer(LX); xPanel(null); return; }
   if (!LM.hasLayer || !LM.hasLayer(LX)) LX.addTo(LM);
   routes.forEach(o => {
@@ -731,7 +756,7 @@ function drawExplore(r){
     const m = L.marker(a.pos, {icon: busIcon(`${esc(a.label.split(/,| &| \(/)[0])}`, 'bz-area'), zIndexOffset: 300, riseOnHover: true});
     m.on('mouseover', () => xStyle(routesThrough(a).map(x => x.id))).on('mouseout', () => xStyle(xPinned));
     m.on('click', () => { if (picking) placeChosen(a.pos[0], a.pos[1]); else pinArea(a); });
-    m.addTo(LX);
+    m.addTo(LX); areaMk[a.name] = m;
   });
   xStyle(xPinned);
 }
