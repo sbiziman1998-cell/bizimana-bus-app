@@ -35,10 +35,14 @@ header p{margin:2px 0 0;font-size:14px;opacity:.85}
 main{max-width:640px;margin:auto;padding:16px max(4vw,16px) 48px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 15px Inter,sans-serif;min-height:44px;cursor:pointer}
+#routes.grouped .chip .cn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#routes.grouped .chip[aria-pressed=true] .cn{-webkit-line-clamp:unset}
+#routeNote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #routes.grouped{display:block;overflow:visible;padding:0}
 .rg{border:1.5px solid var(--line);border-radius:12px;margin:0 0 6px;background:var(--bg)}
 .rg summary{padding:10px 12px;font:700 14px Inter,sans-serif;color:var(--sea);cursor:pointer;min-height:42px;display:flex;align-items:center;gap:6px}
 .rg summary span{font-weight:500;color:var(--soft)}
+.rg.picked{border-color:#1c7ed6;background:#e8f2fc}.rg.picked summary{color:#1864ab}
+.rg .pk-bus{margin-left:auto;flex:none;background:#1c7ed6;color:#fff;border-radius:999px;padding:3px 10px;font:700 13px Inter,sans-serif}
 .rg .rgc{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
 #routes.grouped .chip{white-space:normal;text-align:left;flex:0 1 auto;max-width:100%;min-width:0;overflow-wrap:anywhere}
 #routes .chip{font-size:13.5px;font-weight:500;padding:6px 12px;min-height:36px;border-width:1.5px}
@@ -511,6 +515,7 @@ function secsInTown(tw){ const all = new Set(); routes.forEach(r => routeSecs(r)
 // the stop to start from when a bus is picked under a section: its first stop in that section (the last one if it is near the end of the route)
 function secStop(r, x){ const z = stopSecs(r); let i = -1, j = -1; z.forEach((a, k) => { if (a.includes(x)) { if (i < 0) i = k; j = k; } }); if (i < 0) return 0; return i > (r.stops.length - 1) / 2 ? j : i; }
 const areaStop = (r, a) => sel.sec ? secStop(r, sel.sec) : areaStop0(r, a);
+const openGroups = new Set(); // which way-groups the person has opened while looking
 function renderRoutes(){
   $('mpop').hidden = true;
   $('empty').hidden = routes.length > 0;
@@ -526,19 +531,20 @@ function renderRoutes(){
     : routes.filter(r => r.area === sel.area).concat(routes.filter(r => passes(r, sel.area)).map(r => ({r, n: dirName(r, areaDir(r, areaStop(r, sel.area)))})).sort((a, b) => a.n.split(' – ').pop().localeCompare(b.n.split(' – ').pop()) || a.n.localeCompare(b.n)).map(x => x.r));
   if (!inArea.some(r => r.id === sel.route) && inArea.length) { sel.route = inArea[0].id; sel.stop = areaStop(inArea[0], sel.area); sel.dir = areaDir(inArea[0], sel.stop); }
   const dirFrom = r => r.id === sel.route ? sel.dir : (r.area === sel.area && !sel.sec) ? 'out' : areaDir(r, areaStop(r, sel.area));
-  const chip = r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.id === sel.route ? dirName(r, sel.dir) : r.area !== sel.area && !sel.sec ? dirName(r, dirFrom(r)) : r.name)}${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(dirFrom(r) === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r)))}</small>` : ''}</button>`;
+  const chip = r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}"><span class="cn">${esc(r.code)} · ${esc(r.id === sel.route ? dirName(r, sel.dir) : r.area !== sel.area && !sel.sec ? dirName(r, dirFrom(r)) : r.name)}</span>${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(dirFrom(r) === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r)))}</small>` : ''}</button>`;
   const grouped = inArea.length > 6;
   $('routes').classList.toggle('grouped', grouped);
   if (!grouped) $('routes').innerHTML = inArea.map(chip).join('');
   else {
     const gs = {}; inArea.forEach(r => { const g = waySide(r, dirFrom(r)); (gs[g] = gs[g] || []).push(r); });
-    const mine = Object.keys(gs).find(g => gs[g].some(r => r.id === sel.route));
-    $('routes').innerHTML = WAY_ORDER.filter(g => gs[g]).map(g => `<details class="rg"${g === mine ? ' open' : ''}><summary>${esc(t(g))} <span>(${gs[g].length})</span></summary><div class="rgc">${gs[g].map(chip).join('')}</div></details>`).join('');
+    // groups stay folded unless the person opened one; the group of the bus they picked is lit, with its number
+    const mine = Object.keys(gs).find(g => gs[g].some(r => r.id === sel.route)), mr = route();
+    $('routes').innerHTML = WAY_ORDER.filter(g => gs[g]).map(g => `<details class="rg${g === mine ? ' picked' : ''}" data-g="${g}"${openGroups.has(g) ? ' open' : ''}><summary>${esc(t(g))} <span>(${gs[g].length})</span>${g === mine && mr ? `<b class="pk-bus">✓ ${esc(mr.code)}</b>` : ''}</summary><div class="rgc">${gs[g].map(chip).join('')}</div></details>`).join('');
   }
   const r = route();
   $('routeNote').textContent = r && r.note ? (!r.circle && sel.dir === 'in' ? (wayText(r, 'in', true) || t('dirBackShort', {from: shortName(r.stops[r.stops.length - 1]), to: shortName(r.stops[0])})) : (r.note.match(/^.*?[.!?](\s|$)/) || [r.note])[0].trim()) : '';
   $('routeSecs').textContent = r && routeSecs(r).length ? t('goesThrough', {list: fmtSecs(sel.dir === 'in' && !r.circle ? routeSecs(r).slice().reverse() : routeSecs(r))}) : '';
-  $('routeSecs').hidden = !(r && routeSecs(r).length);
+  $('routeSecs').hidden = true; // the picked bus already shows its sections
   $('day').value = day;
   if (!r) { $('routeMore').hidden = true; $('altsBox').hidden = true; $('trip').hidden = true; $('dir').innerHTML=''; $('mystop').innerHTML=''; $('strip').innerHTML=''; renderMap(); renderSign(); return; }
   const first = r.stops[0], last = r.stops[r.stops.length-1];
@@ -884,7 +890,7 @@ function goPlace(c){
   sel.area = c.kind === 'kSec' ? (areas.find(a => a.indexOf(secTown(c.label)) >= 0) || best.r.area) : c.kind === 'kArea' && areas.includes(c.label) ? c.label : best.r.area;
   sel.sec = c.kind === 'kSec' ? c.label : null;
   sel.route = best.r.id; sel.stop = best.i; sel.dir = areaDir(best.r, best.i); sel.dest = -1; sel.useMe = false;
-  saveSel(); renderRoutes(); startSearch();
+  saveSel(); renderRoutes(); startSearch(); goToTimes();
 }
 // ---- Trip planner: the places a person wants to pass, in order, matched against every bus and its times.
 const stopPos = (r, i) => { const sh = shapeOf(r); return sh ? posAt(sh, off(r, i, 'out')) : null; };
@@ -1006,7 +1012,7 @@ $('planGo').addEventListener('click', async () => {
 });
 $('planOut').addEventListener('click', e => { const b = e.target.closest('.use'); if (!b) return; const m = planShown[Number(b.dataset.k)]; if (!m) return;
   sel.area = m.r.area; sel.sec = null; sel.route = m.r.id; sel.stop = m.board; sel.dest = m.alight >= 0 ? m.alight : -1; sel.dir = m.dir; sel.useMe = false; saveSel(); renderRoutes(); startSearch();
-  window.scrollTo({top: 0, behavior: 'smooth'}); toast(t('planUsing', {code: m.r.code})); });
+  goToTimes(); toast(t('planUsing', {code: m.r.code})); });
 Object.assign(I18N.en, {altSameWay: 'Same way as your bus', altOtherWay: 'Same place, different way'});
 Object.assign(I18N.zu, {altSameWay: 'Indlela efanayo nebhasi lakho', altOtherWay: 'Indawo efanayo, enye indlela'});
 Object.assign(I18N.en, {dirOut: 'This way: from {from} to {to}.', dirBack: 'This way: from {from} back to {to}, on the same roads in the other direction.', dirBackShort: 'Going from {from} back to {to}, the same roads the other way.', stopsFromYou: 'Stops from yours ({n} more): {list}', noteOtherWay: 'More about this route (written for the trip from {from} to {to}):', noteThisWay: 'More about this route:', wayVia: 'From {from} via {list} to {to}.', wayDirect: 'From {from} straight to {to}.', backTown: 'Through town it comes back via {list}.'});
@@ -1099,6 +1105,8 @@ function showXStops(o){
 // the next few buses of one route at one of its stops (towards its far end; from the last stop, back again)
 function busesNextAt(o, j){ const d = o.circle || j < o.stops.length - 1 ? 'out' : 'in', n = nowMin(); return timesOnDir(o, j, today(), d).filter(x => x >= n).slice(0, 3); }
 const nextTxt = (o, j) => { const ts = busesNextAt(o, j); return ts.length ? t('mapNext', {times: ts.map(fmt).join(', ')}) : t('planNoMore'); };
+// after a bus or a trip is picked, bring the times into view, with the stop menus just above them
+function goToTimes(){ setTimeout(() => { const el = $('sign'); if (!el) return; const y = el.getBoundingClientRect().top + window.scrollY - 150; window.scrollTo({top: Math.max(0, y), behavior: 'smooth'}); }, 80); }
 function useRoute(o, near, kk){
   const sh = shapeOf(o); let k = kk === undefined ? 0 : kk, bd = 1e9;
   if (kk === undefined && sh && near) o.stops.forEach((_, i) => { const d = geoKm(posAt(sh, off(o, i, 'out')), near); if (d < bd) { bd = d; k = i; } });
@@ -1107,6 +1115,7 @@ function useRoute(o, near, kk){
   xPinned = null; xPanel(null); clearXStops(); if (LM) LM._bzKey = null;
   saveSel(); renderRoutes(); startSearch();
   toast(t('mapPicked', {code: o.code, stop: shortName(o.stops[k]), next: nextTxt(o, k)}));
+  goToTimes();
 }
 function xPanel(info){
   const p = $('mexp'); if (!p) return;
@@ -1850,9 +1859,10 @@ function renderAdmin(){
 }
 function fillForm(r){ $('fId').value=r?r.id:''; $('fArea').value=r?r.area:''; $('fCode').value=r?r.code:''; $('fName').value=r?r.name:''; $('fStops').value=r?r.stops.join('\n'):''; $('fMins').value=r?r.minsPerStop:3; $('fFirst').value=r?r.firstBus:'05:30'; $('fLast').value=r?r.lastBus:'21:00'; $('fEvery').value=r&&r.everyMins?r.everyMins:30; }
 
-$('routes').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.route=b.dataset.id; const rr = routes.find(x => x.id === sel.route); sel.stop = rr ? areaStop(rr, sel.area) : 0; if (rr) sel.dir = areaDir(rr, sel.stop); sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
+$('routes').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.route=b.dataset.id; const rr = routes.find(x => x.id === sel.route); sel.stop = rr ? areaStop(rr, sel.area) : 0; if (rr) sel.dir = areaDir(rr, sel.stop); sel.dest=-1; openGroups.clear(); saveSel(); renderRoutes(); startSearch(); goToTimes(); });
+$('routes').addEventListener('toggle', e => { const d = e.target; if (!d.dataset || !d.dataset.g) return; if (d.open) openGroups.add(d.dataset.g); else openGroups.delete(d.dataset.g); }, true);
 $('secs').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.sec=b.dataset.sec || null; sel.route=null; sel.stop=0; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
-$('areas').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.area=b.dataset.area; sel.sec=null; sel.route=null; sel.stop=0; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
+$('areas').addEventListener('click', e => { const b=e.target.closest('.chip'); if(!b) return; sel.area=b.dataset.area; sel.sec=null; sel.route=null; openGroups.clear(); sel.stop=0; sel.dest=-1; saveSel(); renderRoutes(); startSearch(); });
 $('day').addEventListener('change', e => { day=e.target.value; renderStrip(); });
 $('dir').addEventListener('change', e => {
   const v = e.target.value;
@@ -1890,11 +1900,11 @@ function pickerFor(id){
 pickerFor('mystop'); pickerFor('dest');
 $('mystop').addEventListener('change', e => { if (e.target.value === 'me') { sel.useMe = true; saveSel(); findMe(true); return; } sel.useMe = false; $('locMsg').hidden = true; sel.stop=Number(e.target.value); saveSel(); renderRoutes(); startSearch(); });
 $('alts').addEventListener('click', e => { const b = e.target.closest('.alt'); if (!b) return; const x = altList[Number(b.dataset.k)]; if (!x) return; sel.area = x.r.area; sel.route = x.r.id; sel.dir = x.dir; sel.stop = x.i; sel.dest = x.j; sel.useMe = false; saveSel(); renderRoutes(); startSearch(); $('sign').scrollIntoView({behavior: 'smooth', block: 'center'}); });
-$('dest').addEventListener('change', e => { const v = e.target.value;
+$('dest').addEventListener('change', e => { const v = e.target.value; if (!v.startsWith('x|') && Number(v) >= 0) goToTimes();
   if (v.startsWith('x|')) { // a place on another bus from this same stop: switch to that bus
     const [, rid, d, j, k] = v.split('|'), o = routes.find(x => x.id === rid); if (!o) return;
     if (sel.area && o.area !== sel.area && !passes(o, sel.area)) sel.area = o.area;
-    sel.route = rid; sel.dir = d; sel.stop = Number(j); sel.dest = Number(k); sel.useMe = false; saveSel(); renderRoutes(); startSearch(); return;
+    sel.route = rid; sel.dir = d; sel.stop = Number(j); sel.dest = Number(k); sel.useMe = false; saveSel(); renderRoutes(); startSearch(); goToTimes(); return;
   }
   const r = route(); sel.dest=Number(v); if (r && !r.circle && sel.dest >= 0) { const nd = sel.dest > sel.stop ? 'out' : 'in'; if (nd !== sel.dir) { sel.dir = nd; saveSel(); renderRoutes(); startSearch(); return; } } saveSel(); renderTrip(); renderMap(); startSearch(); });
 $('strip').addEventListener('click', e => { const b=e.target.closest('[data-stop]'); if(b) report(Number(b.dataset.stop), b); });
