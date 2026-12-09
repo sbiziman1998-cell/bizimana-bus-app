@@ -4,7 +4,8 @@
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e74"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bizimana Bus App</title>
+<title>Durban Bus Schedules</title>
+<meta name="apple-mobile-web-app-title" content="Durban Buses"><meta name="application-name" content="Durban Bus Schedules">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -181,7 +182,8 @@ h2{font-size:20px;margin:28px 0 8px}
 #planAdd{border:2px solid var(--sea);background:var(--bg);color:var(--sea)}#planGo{border:0;background:var(--sea);color:#fff}
 .ptrip{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;font-size:14px;line-height:1.45}
 .ptrip b.code{display:inline-block;background:var(--coral);color:#fff;border-radius:7px;padding:1px 7px;margin-right:6px}
-.ptrip .nx{font-weight:700}.ptrip .use{margin-top:8px;min-height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--sea);color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}
+.dirl{font-weight:700;margin:6px 0 0}.stopsl{margin-top:4px}
+.ptrip .nx{font-weight:700}.ptrip .later{font-size:13px;color:var(--soft)}.ptrip .use{margin-top:8px;min-height:38px;padding:0 14px;border-radius:10px;border:0;background:var(--sea);color:#fff;font:700 14px Inter,sans-serif;cursor:pointer}
 .pmsg{font-size:14px;color:var(--soft);margin:0 0 8px}
 .mfound{margin:0;padding:6px 12px 8px;font-size:14px;font-weight:600;background:var(--bg);color:var(--ink)}
 .map svg#map{display:block;width:100%;height:clamp(170px,46vw,230px)}
@@ -321,7 +323,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <body>
 <header><div class="in">
   <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="30" rx="8" fill="#fff"/><rect x="9" y="13" width="13" height="10" rx="2" fill="#0b6e78"/><rect x="26" y="13" width="13" height="10" rx="2" fill="#0b6e78"/><rect x="9" y="28" width="30" height="3" rx="1.5" fill="#ff5a3c"/><circle cx="14" cy="40" r="4" fill="#06333a"/><circle cx="34" cy="40" r="4" fill="#06333a"/></svg>
-  <div class="ttl"><h1>Bizimana <span class="city">Bus App</span></h1><p data-t="tagline">Public transport information for Durban</p></div>
+  <div class="ttl"><h1>Durban <span class="city">Bus Schedules</span></h1><p data-t="tagline">Public transport information for Durban</p></div>
   <label class="lang"><span class="sr" data-t="langLabel">Language</span><select id="lang" aria-label="Language"></select></label>
 </div></header>
 
@@ -354,7 +356,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <span class="later" id="laterHint" hidden></span>
   </section>
   <div class="tsheet" id="tsheet" hidden><div class="tsbox" role="dialog" aria-modal="true" aria-labelledby="tsTitle"><button class="x" id="tsClose">×</button><h3 id="tsTitle"></h3><p class="sub" id="tsSub"></p><div class="tsdays" id="tsDays"></div><div class="tstime"><label for="tsAt" id="tsAtL"></label><input type="time" id="tsAt" step="300"><button type="button" id="tsNow"></button></div><ul class="tslist" id="tsList"></ul></div></div>
-  <details class="more" id="routeMore" hidden><summary data-t="routeDetails">Route details</summary><div class="morebody"><p id="viaLine"></p><p id="noteFull" class="fine"></p></div></details>
+  <details class="more" id="routeMore" hidden><summary data-t="routeDetails">Route details</summary><div class="morebody"><p id="viaLine"></p><p id="dirLine" class="dirl" hidden></p><p id="stopsLine" class="fine stopsl" hidden></p><p id="noteHead" class="fine" style="font-weight:700;margin-bottom:0" hidden></p><p id="noteFull" class="fine"></p></div></details>
   <details class="more" id="altsBox" hidden><summary id="altsSum"></summary><div class="alts" id="alts"></div></details>
 
   <details class="map" id="mapBox" open hidden><summary data-t="routeMap">Route map</summary><form class="msearch" id="msearch" role="search" autocomplete="off"><input type="search" id="mq" enterkeyhint="search" data-tp="mapSearchPh" placeholder="Type a section, bus stop, place or street address" aria-label="Find the nearest bus stop to a place"><button type="submit" id="mqGo" data-t="mapFind">Find</button><div class="mres" id="mres" role="listbox" hidden></div></form><p class="mfound" id="mfound" aria-live="polite" hidden></p><div class="mplan"><button type="button" id="planOpen" aria-expanded="false" data-t="planOpen">Plan a trip through several places</button><div id="planBox" hidden><p class="fine" data-t="planHelp">Add the places in the order you want to pass them, e.g. Inanda → KwaMashu K → Town.</p><div id="planRows"></div><div class="pbtns"><button type="button" id="planAdd" data-t="planAdd">+ Add a place</button><button type="button" id="planGo" data-t="planGo">Find buses</button></div><div id="planOut" aria-live="polite"></div></div></div><div class="mwrap"><svg id="map" role="img" aria-label="Map of the selected route"></svg><div class="mpop" id="mpop" hidden role="dialog"></div></div><div class="cap"><span data-t="mapNote">Stop positions are approximate.</span> <span class="est" id="mapEst"></span> <span class="key"><span><i class="k1"></i><span data-t="keyRoute">route</span></span> <span><i class="k2"></i><span data-t="keyStop">your stop</span></span> <span><i class="k3"></i><span data-t="keyBus">bus seen</span></span></span></div></details>
@@ -515,7 +517,7 @@ function renderRoutes(){
   if (!inArea.some(r => r.id === sel.route) && inArea.length) { sel.route = inArea[0].id; sel.stop = areaStop(inArea[0], sel.area); sel.dir = areaDir(inArea[0], sel.stop); }
   $('routes').innerHTML = inArea.map(r => `<button class="chip" data-id="${esc(r.id)}" aria-pressed="${r.id===sel.route}">${esc(r.code)} · ${esc(r.name)}${routeSecs(r).length ? `<small class="secl">${esc(fmtSecs(routeSecs(r)))}</small>` : ''}</button>`).join('');
   const r = route();
-  $('routeNote').textContent = r && r.note ? (r.note.match(/^.*?[.!?](\s|$)/) || [r.note])[0].trim() : '';
+  $('routeNote').textContent = r && r.note ? (!r.circle && sel.dir === 'in' ? (wayText(r, 'in', true) || t('dirBackShort', {from: shortName(r.stops[r.stops.length - 1]), to: shortName(r.stops[0])})) : (r.note.match(/^.*?[.!?](\s|$)/) || [r.note])[0].trim()) : '';
   $('routeSecs').textContent = r && routeSecs(r).length ? t('goesThrough', {list: fmtSecs(routeSecs(r))}) : '';
   $('routeSecs').hidden = !(r && routeSecs(r).length);
   $('day').value = day;
@@ -970,7 +972,7 @@ $('planGo').addEventListener('click', async () => {
       trips.push({r: x.r, dir: d, board: x.i, alight: -1, next: nx, ride: 0, walkOn: x.d, walkOff: 0}); });
     note = trips.length ? t('planClosest', {from, to: to0}) : t('planNone', {route});
   }
-  planShown = trips.slice(0, 8);
+  planShown = trips.slice(0, 12);
   if (!trips.length) { out.innerHTML = `<p class="pmsg">${esc(note)}</p>`; return; }
   const walk = km => km < 0.05 ? '' : t('planWalk', {dist: km < 1 ? Math.max(10, Math.round(km * 100) * 10) + ' m' : km.toFixed(1) + ' km', min: Math.max(1, Math.round(km * 1000 / 80))});
   out.innerHTML = `<p class="pmsg">${esc(note)}</p>` + planShown.map((m, k) => {
@@ -979,6 +981,7 @@ $('planGo').addEventListener('click', async () => {
     return `<div class="ptrip"><div><b class="code">${esc(r.code)}</b><b>${esc(t('busTowards', {to}))}</b></div>`
       + `<div>${esc(t('planOn', {stop: nm(r.stops[m.board])}))}${m.walkOn ? ' ' + esc(walk(m.walkOn)) : ''} · <span class="nx">${esc(m.next.length ? t('planNext', {times: nx}) : nx)}</span></div>`
       + (m.alight >= 0 ? `<div>${esc(t('planOff', {stop: nm(r.stops[m.alight]), min: m.ride}))}${m.walkOff ? ' ' + esc(walk(m.walkOff)) : ''}${m.next.length ? ' · ' + esc(t('planArrive', {t: fmt(m.next[0] + m.ride)})) : ''}</div>` : '')
+      + (m.next.length > 3 ? `<div class="later">${esc(t('planLater', {times: m.next.slice(3).map(fmt).join(', ')}))}</div>` : '')
       + `<button type="button" class="use" data-k="${k}">${esc(t('useThisBus'))}</button></div>`;
   }).join('');
 });
@@ -987,8 +990,10 @@ $('planOut').addEventListener('click', e => { const b = e.target.closest('.use')
   window.scrollTo({top: 0, behavior: 'smooth'}); toast(t('planUsing', {code: m.r.code})); });
 Object.assign(I18N.en, {altSameWay: 'Same way as your bus', altOtherWay: 'Same place, different way'});
 Object.assign(I18N.zu, {altSameWay: 'Indlela efanayo nebhasi lakho', altOtherWay: 'Indawo efanayo, enye indlela'});
-Object.assign(I18N.en, {planOpen: 'Plan a trip through several places', planHelp: 'Add the places in the order you want to pass them, e.g. Inanda → KwaMashu K → Town.', planAdd: '+ Add a place', planGo: 'Find buses', planFrom: 'From (e.g. Inanda)', planVia: 'Through (e.g. KwaMashu K)', planTo: 'To (e.g. Town)', planPlaceN: 'Place {n}', planRemove: 'Remove this place', planNeed2: 'Add at least two places.', planUnknown: 'Couldn’t find “{q}”. Pick a place from the list as you type.', planNone: 'No bus goes {route} in that order. Try fewer places, or check the order.', planPartial: 'No single bus passes all of those places, but these go from {from} to {to}:', planFound: '{n} bus routes go {route}:', busTowards: 'towards {to}', planOn: 'Get on at {stop}', planNext: 'next: {times}', planNoMore: 'no more today', planOff: 'Get off at {stop}, about {min} min later', planArrive: 'arrive about {t}', planUsing: 'Showing bus {code} for your trip', planWider: '{n} bus routes go {route}, using bus stops up to {km} km away:', planNearby: 'These use bus stops within 2 km of each place ({route}):', planNearbyEnds: 'These use bus stops within 2 km of {from} and {to}:', planClosest: 'No bus goes from near {from} to near {to}. These buses stop closest to {from}, to get you started:', planWalk: '({dist}, about {min} min walk)', planFar: 'The bus stops near {from} or {to} are a bit far, so you’ll need to walk further. These buses get you there:'});
-Object.assign(I18N.zu, {planOpen: 'Hlela uhambo ludlule ezindaweni eziningi', planHelp: 'Faka izindawo ngokulandelana ofuna ukudlula ngakho, isb. Inanda → KwaMashu K → Edolobheni.', planAdd: '+ Engeza indawo', planGo: 'Thola amabhasi', planFrom: 'Usuka (isb. Inanda)', planVia: 'Udlula (isb. KwaMashu K)', planTo: 'Uya (isb. Edolobheni)', planPlaceN: 'Indawo {n}', planRemove: 'Susa le ndawo', planNeed2: 'Faka okungenani izindawo ezimbili.', planUnknown: 'Asiyitholanga i-“{q}”. Khetha indawo ohlwini njengoba ubhala.', planNone: 'Alikho ibhasi elihamba {route} ngalokho kulandelana.', planPartial: 'Alikho ibhasi elilodwa eledlula kuzo zonke, kodwa la ahamba esuka e-{from} aye e-{to}:', planFound: 'Imizila engu-{n} ihamba {route}:', busTowards: 'eya e-{to}', planOn: 'Gibela e-{stop}', planNext: 'elilandelayo: {times}', planNoMore: 'akusekho namuhla', planOff: 'Yehla e-{stop}, cishe imizuzu engu-{min} kamuva', planArrive: 'ufike cishe ngo-{t}', planUsing: 'Sikhombisa ibhasi {code} lohambo lwakho', planWider: 'Imizila engu-{n} ihamba {route}, kusetshenziswa izitobhi ezifinyelela ku-{km} km:', planNearby: 'Lawa asebenzisa izitobhi ezingaphakathi kwama-2 km endaweni ngayinye ({route}):', planNearbyEnds: 'Lawa asebenzisa izitobhi ezingaphakathi kwama-2 km e-{from} nase-{to}:', planClosest: 'Alikho ibhasi elisuka eduze ne-{from} liye eduze ne-{to}. La mabhasi ama eduze ne-{from}:', planWalk: '({dist}, cishe imizuzu engu-{min} uhamba)', planFar: 'Izitobhi eziseduze ne-{from} noma ne-{to} zikude kancane, uzohamba kakhulu. La mabhasi ayakufikisa:'});
+Object.assign(I18N.en, {dirOut: 'This way: from {from} to {to}.', dirBack: 'This way: from {from} back to {to}, on the same roads in the other direction.', dirBackShort: 'Going from {from} back to {to}, the same roads the other way.', stopsFromYou: 'Stops from yours ({n} more): {list}', noteOtherWay: 'More about this route (written for the trip from {from} to {to}):', noteThisWay: 'More about this route:', wayVia: 'From {from} via {list} to {to}.', wayDirect: 'From {from} straight to {to}.', backTown: 'Through town it comes back via {list}.'});
+Object.assign(I18N.zu, {dirOut: 'Le ndlela: isuka e-{from} iye e-{to}.', dirBack: 'Le ndlela: isuka e-{from} ibuyele e-{to}, ngemigwaqo efanayo ngakolunye uhlangothi.', dirBackShort: 'Lisuka e-{from} libuyela e-{to}, imigwaqo efanayo ngakolunye uhlangothi.', stopsFromYou: 'Izitobhi kusukela kwesakho (ezinye ezingu-{n}): {list}', noteOtherWay: 'Okunye ngalo mzila (kubhalelwe uhambo olusuka e-{from} luye e-{to}):', noteThisWay: 'Okunye ngalo mzila:', wayVia: 'Lisuka e-{from} lidlula e-{list} liye e-{to}.', wayDirect: 'Lisuka e-{from} liye ngqo e-{to}.', backTown: 'Edolobheni libuya ngo-{list}.'});
+Object.assign(I18N.en, {planOpen: 'Plan a trip through several places', planHelp: 'Add the places in the order you want to pass them, e.g. Inanda → KwaMashu K → Town.', planAdd: '+ Add a place', planGo: 'Find buses', planFrom: 'From (e.g. Inanda)', planVia: 'Through (e.g. KwaMashu K)', planTo: 'To (e.g. Town)', planPlaceN: 'Place {n}', planRemove: 'Remove this place', planNeed2: 'Add at least two places.', planUnknown: 'Couldn’t find “{q}”. Pick a place from the list as you type.', planNone: 'No bus goes {route} in that order. Try fewer places, or check the order.', planPartial: 'No single bus passes all of those places, but these go from {from} to {to}:', planFound: '{n} bus routes go {route}:', busTowards: 'towards {to}', planOn: 'Get on at {stop}', planNext: 'next: {times}', planNoMore: 'no more today', planOff: 'Get off at {stop}, about {min} min later', planArrive: 'arrive about {t}', planUsing: 'Showing bus {code} for your trip', planLater: 'Later today: {times}', planWider: '{n} bus routes go {route}, using bus stops up to {km} km away:', planNearby: 'These use bus stops within 2 km of each place ({route}):', planNearbyEnds: 'These use bus stops within 2 km of {from} and {to}:', planClosest: 'No bus goes from near {from} to near {to}. These buses stop closest to {from}, to get you started:', planWalk: '({dist}, about {min} min walk)', planFar: 'The bus stops near {from} or {to} are a bit far, so you’ll need to walk further. These buses get you there:'});
+Object.assign(I18N.zu, {planOpen: 'Hlela uhambo ludlule ezindaweni eziningi', planHelp: 'Faka izindawo ngokulandelana ofuna ukudlula ngakho, isb. Inanda → KwaMashu K → Edolobheni.', planAdd: '+ Engeza indawo', planGo: 'Thola amabhasi', planFrom: 'Usuka (isb. Inanda)', planVia: 'Udlula (isb. KwaMashu K)', planTo: 'Uya (isb. Edolobheni)', planPlaceN: 'Indawo {n}', planRemove: 'Susa le ndawo', planNeed2: 'Faka okungenani izindawo ezimbili.', planUnknown: 'Asiyitholanga i-“{q}”. Khetha indawo ohlwini njengoba ubhala.', planNone: 'Alikho ibhasi elihamba {route} ngalokho kulandelana.', planPartial: 'Alikho ibhasi elilodwa eledlula kuzo zonke, kodwa la ahamba esuka e-{from} aye e-{to}:', planFound: 'Imizila engu-{n} ihamba {route}:', busTowards: 'eya e-{to}', planOn: 'Gibela e-{stop}', planNext: 'elilandelayo: {times}', planNoMore: 'akusekho namuhla', planOff: 'Yehla e-{stop}, cishe imizuzu engu-{min} kamuva', planArrive: 'ufike cishe ngo-{t}', planUsing: 'Sikhombisa ibhasi {code} lohambo lwakho', planLater: 'Kamuva namuhla: {times}', planWider: 'Imizila engu-{n} ihamba {route}, kusetshenziswa izitobhi ezifinyelela ku-{km} km:', planNearby: 'Lawa asebenzisa izitobhi ezingaphakathi kwama-2 km endaweni ngayinye ({route}):', planNearbyEnds: 'Lawa asebenzisa izitobhi ezingaphakathi kwama-2 km e-{from} nase-{to}:', planClosest: 'Alikho ibhasi elisuka eduze ne-{from} liye eduze ne-{to}. La mabhasi ama eduze ne-{from}:', planWalk: '({dist}, cishe imizuzu engu-{min} uhamba)', planFar: 'Izitobhi eziseduze ne-{from} noma ne-{to} zikude kancane, uzohamba kakhulu. La mabhasi ayakufikisa:'});
 $('mq').addEventListener('input', () => { $('mfound').hidden = true; showPlaces(localPlaces($('mq').value)); });
 $('mq').addEventListener('focus', () => { if ($('mq').value.trim()) showPlaces(localPlaces($('mq').value)); });
 $('msearch').addEventListener('submit', e => { e.preventDefault(); const loc = localPlaces($('mq').value); if (loc.length && normQ(loc[0].label) === normQ($('mq').value)) goPlace(loc[0]); else searchAddr(); });
@@ -1412,11 +1417,34 @@ function renderAlts(){
   }).join('');
   wrap.hidden = false;
 }
+// The way a bus goes, worked out from its own stops in the order it reaches them, so it's right in both directions.
+function pathOf(r, dir){
+  const nm = st => st.replace(/ · .*$/, '').replace(/T\/Point/g, 'terminus').replace(/\s*\([^)]*\)/g, '').split('/')[0].trim();
+  const seq = []; (dir === 'in' && !r.circle ? r.stops.slice().reverse() : r.stops).forEach(st => { const n = nm(st); if (n && seq[seq.length - 1] !== n) seq.push(n); });
+  return seq;
+}
+// the note's own words for the way back through town, if it has them
+function backWords(r){ const m = /\bback (?:via|along|through) ([^.;]+)/i.exec(r.note || ''); return m ? m[1].trim() : ''; }
+function wayText(r, dir, short){
+  const p = pathOf(r, dir); if (p.length < 2) return '';
+  const mid = p.slice(1, -1), list = short && mid.length > 5 ? mid.slice(0, 5).concat('…') : mid;
+  return mid.length ? t('wayVia', {from: p[0], to: p[p.length - 1], list: list.join(' → ')}) : t('wayDirect', {from: p[0], to: p[p.length - 1]});
+}
 function renderVia(){
   const r = route(), box = $('routeMore');
   if (!r) { box.hidden = true; return; }
   const v = viaOf(r, sel.dir, 4).map(shortName);
   $('viaLine').textContent = v.length ? t('goesVia', {list: v.join(' → ')}) : '';
+  // the notes are written for the trip out; going back, say so, and list the stops the way this bus is going
+  const back = !r.circle && sel.dir === 'in', first = shortName(r.stops[0]), last = shortName(r.stops[r.stops.length - 1]);
+  const bw = back ? backWords(r) : '';
+  $('dirLine').textContent = (wayText(r, back ? 'in' : 'out', false) || (back ? t('dirBack', {from: last, to: first}) : r.circle ? '' : t('dirOut', {from: first, to: last}))) + (bw ? ' ' + t('backTown', {list: bw}) : '');
+  $('dirLine').hidden = !$('dirLine').textContent;
+  const order = r.stops.map((_, i) => i).filter(i => back ? i <= sel.stop : i >= sel.stop); if (back) order.reverse();
+  $('stopsLine').textContent = order.length > 1 ? t('stopsFromYou', {n: order.length - 1, list: order.map(i => shortName(r.stops[i])).join(' → ')}) : '';
+  $('stopsLine').hidden = !$('stopsLine').textContent;
+  $('noteHead').textContent = r.note ? (back ? t('noteOtherWay', {from: first, to: last}) : t('noteThisWay')) : '';
+  $('noteHead').hidden = !$('noteHead').textContent;
   $('noteFull').textContent = r.note || '';
   box.hidden = !v.length && !r.note;
 }

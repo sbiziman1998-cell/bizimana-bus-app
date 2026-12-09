@@ -1,4 +1,4 @@
-// Bizimana Bus App: keeps the app working with no data.
+// Durban Bus Schedules: keeps the app working with no data.
 // The app and timetables are saved on the phone; map squares are saved as you look at them.
 const VERSION = 'v1';
 const APP = 'bizimana-app-' + VERSION, LIBS = 'bizimana-libs', TILES = 'bizimana-tiles';

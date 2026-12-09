@@ -1,4 +1,4 @@
-# Bizimana Bus App
+# Durban Bus Schedules
 
 A web app for Durban Transport (municipal) buses. Riders see the next bus at their stop, which buses are near them, and every stop a bus passes, in both directions.
 
