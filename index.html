@@ -42,6 +42,8 @@ main{max-width:640px;margin:auto;padding:16px max(4vw,16px) 48px}
 .srow .st b{font:700 16px/1.25 Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .srow.empty .st b{color:#1c7ed6;font-weight:600}
 .srow .sc{flex:none;width:9px;height:9px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(-45deg);margin-right:4px;transition:transform .15s}
+#rowBus{background:#1c7ed6;border-color:#1c7ed6;color:#fff}#rowBus .si{background:rgba(255,255,255,.2);color:#fff}#rowBus .st small{color:rgba(255,255,255,.8)}#rowBus .sc{border-color:#fff}#rowBus.empty .st b{color:#fff}
+#rowBus[aria-expanded=true]{background:#1864ab;border-color:#1864ab}
 .srow[aria-expanded=true]{border-color:#1c7ed6;border-bottom-left-radius:6px;border-bottom-right-radius:6px}.srow[aria-expanded=true] .sc{transform:rotate(45deg)}
 #areas,#secs,#routes{margin-top:6px!important}
 .crumbs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
@@ -572,13 +574,13 @@ function renderRoutes(){
   $('areas').style.display = step === 'area' ? '' : 'none';
   $('secs').style.display = step === 'sec' ? '' : 'none';
   $('routes').style.display = step === 'bus' ? '' : 'none';
-  document.body.classList.toggle('wz-choosing', step !== null);
+  document.body.classList.remove('wz-choosing'); // the times stay in view while choosing
   // three rows, like a phone's settings list: each says what was chosen; tap one to open its choices under it
   const setRow = (id, label, value, open, show) => { const b = $(id); b.style.display = show ? '' : 'none'; b.querySelector('small').textContent = label; b.querySelector('b').textContent = value || t('tapChoose'); b.classList.toggle('empty', !value); b.setAttribute('aria-expanded', String(open)); };
   const mr0 = route();
   setRow('rowArea', t('rowArea'), ui.areaDone ? sel.area : '', step === 'area', true);
-  setRow('rowSec', t('rowSec'), ui.secDone ? (sel.sec || t('allSecs', {town})) : '', step === 'sec', !!secs.length && (step !== 'area' || ui.secDone));
-  setRow('rowBus', t('rowBus'), ui.busPicked && mr0 ? mr0.code + ' · ' + dirName(mr0, sel.dir) : '', step === 'bus', (step !== 'area' && step !== 'sec') || (ui.busPicked && !!mr0));
+  setRow('rowSec', t('rowSec'), ui.secDone || sel.sec ? (sel.sec || t('allSecs', {town})) : (ui.areaDone ? '' : t('allSecs', {town})), step === 'sec', !!secs.length);
+  setRow('rowBus', t('rowBus'), mr0 ? mr0.code + ' · ' + dirName(mr0, sel.dir) : '', step === 'bus', !!mr0); // the bus row always shows, in blue
   $('crumbs').hidden = true; $('stepHint').hidden = true;
   const r = route();
   $('routeNote').textContent = r && r.note ? (!r.circle && sel.dir === 'in' ? (wayText(r, 'in', true) || t('dirBackShort', {from: shortName(r.stops[r.stops.length - 1]), to: shortName(r.stops[0])})) : (r.note.match(/^.*?[.!?](\s|$)/) || [r.note])[0].trim()) : '';
