@@ -809,14 +809,16 @@ function goPlace(c){
   saveSel(); renderRoutes(); startSearch();
 }
 // ---- Trip planner: the places a person wants to pass, in order, matched against every bus and its times.
+const stopPos = (r, i) => { const sh = shapeOf(r); return sh ? posAt(sh, off(r, i, 'out')) : null; };
 function stopInPlace(r, i, c){
   const st = r.stops[i];
+  if (c.rad) { const p = stopPos(r, i); return !!p && geoKm(p, c.pos) <= c.rad; }
   if (c.kind === 'kSec') return stopSecs(r)[i].includes(c.label);
   if (c.kind === 'kStop') return st.replace(/ · .*$/, '') === c.label;
   if (c.cbd) return /Durban CBD/.test(st);
   if (c.group) return c.group.some(g => stopInPlace(r, i, {kind: 'kArea', label: g}));
   if (c.kind === 'kArea') { const z = zonesOf(r)[i]; return z === c.label || (r.area === c.label && i === 0); }
-  const sh = shapeOf(r); return !!sh && geoKm(posAt(sh, off(r, i, 'out')), c.pos) <= 1.0; // an address: a stop within about 1 km
+  const p = stopPos(r, i); return !!p && geoKm(p, c.pos) <= 1.0; // an address: a stop within about 1 km
 }
 // the stops where this bus meets each place in turn, going one way; null if it doesn't pass them all in that order
 function tripOn(r, places, dir){
@@ -824,8 +826,13 @@ function tripOn(r, places, dir){
   const at = []; let q = -1;
   for (const c of places) { let k = -1; for (let x = q + 1; x < idx.length; x++) if (stopInPlace(r, idx[x], c)) { k = x; break; } if (k < 0) return null; at.push(k); q = k; }
   // get on at the last stop of the first place before the bus reaches the second place
-  let b = at[0]; for (let x = at[0] + 1; x < at[1]; x++) if (stopInPlace(r, idx[x], places[0])) b = x;
-  return {r, dir, board: idx[b], alight: idx[at[at.length - 1]]};
+  // (for a place matched by distance: the stop closest to it, and likewise for getting off)
+  const c0 = places[0], cN = places[places.length - 1], dTo = (x, c) => geoKm(stopPos(r, idx[x]) || c.pos, c.pos);
+  let b = at[0]; for (let x = at[0] + 1; x < at[1]; x++) if (stopInPlace(r, idx[x], c0) && (!c0.rad || dTo(x, c0) < dTo(b, c0))) b = x;
+  let e = at[at.length - 1];
+  if (cN.rad) for (let x = e + 1; x < idx.length; x++) if (stopInPlace(r, idx[x], cN) && dTo(x, cN) < dTo(e, cN)) e = x;
+  return {r, dir, board: idx[b], alight: idx[e],
+    walkOn: c0.rad || c0.kind === 'kAddr' ? dTo(b, c0) : 0, walkOff: cN.rad || cN.kind === 'kAddr' ? dTo(e, cN) : 0};
 }
 function planTrips(places){
   const now = new Date(), mins = now.getHours() * 60 + now.getMinutes(), out = [];
@@ -866,6 +873,7 @@ $('planRows').addEventListener('click', e => {
 $('planRows').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const row = e.target.closest('.prow'); const b = row && row.querySelector('.mres:not([hidden]) button'); if (b) b.click(); else $('planGo').click(); } });
 document.addEventListener('click', e => { if (!e.target.closest('.prow .pin')) document.querySelectorAll('.prow .mres').forEach(x => { x.hidden = true; }); });
 $('planGo').addEventListener('click', async () => {
+  document.querySelectorAll('.prow .mres').forEach(x => { x.hidden = true; });
   const out = $('planOut');
   // a box typed in but not picked from the list: take its best match (or look the address up)
   for (let k = 0; k < planPlaces.length; k++) if (!planPlaces[k] && (planRows.typed[k] || '').trim()) {
@@ -876,27 +884,54 @@ $('planGo').addEventListener('click', async () => {
   }
   const places = planPlaces.filter(Boolean); planRows();
   if (places.length < 2) { out.innerHTML = `<p class="pmsg">${esc(t('planNeed2'))}</p>`; return; }
-  let trips = planTrips(places), partial = false;
-  if (!trips.length && places.length > 2) { trips = planTrips([places[0], places[places.length - 1]]); partial = true; }
+  // 1. as typed; addresses use stops within 500 m, then 1, 1.5 and 2 km
+  const widen = (ps, km, all) => ps.map(c => (all || c.kind === 'kAddr') && c.pos ? Object.assign({}, c, {rad: Math.max(km, c.kind === 'kAddr' ? km : 0)}) : c);
+  const ends = ps => [ps[0], ps[ps.length - 1]];
+  let trips = [], note = '', km = 0;
+  const from = places[0].label, to0 = places[places.length - 1].label, route = places.map(c => c.label).join(' → ');
+  for (const k of [0.5, 1, 1.5, 2]) { trips = planTrips(widen(places, k, false)); if (trips.length) { km = places.some(c => c.kind === 'kAddr') ? k : 0; break; } if (!places.some(c => c.kind === 'kAddr')) break; }
+  if (trips.length) note = km > 0.5 ? t('planWider', {n: trips.length, route, km}) : t('planFound', {n: trips.length, route});
+  // 2. just the first and last place
+  if (!trips.length && places.length > 2) for (const k of [0.5, 1, 1.5, 2]) { trips = planTrips(widen(ends(places), k, false)); if (trips.length) { note = t('planPartial', {from, to: to0}); break; } }
+  // 3. any bus stop within 2 km of each place, whatever it is called
+  if (!trips.length) { trips = planTrips(widen(places, 2, true)); if (trips.length) note = t('planNearby', {route}); }
+  if (!trips.length && places.length > 2) { trips = planTrips(widen(ends(places), 2, true)); if (trips.length) note = t('planNearbyEnds', {from, to: to0}); }
+  // 4. the start is far from every stop: walk to the closest stops, then ride (each place still within 2 km, or its own closest stops)
+  if (!trips.length) {
+    const reach = c => { let d = 1e9; if (c.pos) routes.forEach(r => r.stops.forEach((_, i) => { const p = stopPos(r, i); if (p) d = Math.min(d, geoKm(p, c.pos)); })); return d; };
+    const far = places.map(c => c.pos ? Object.assign({}, c, {rad: Math.max(2, reach(c) + 0.4)}) : c);
+    trips = planTrips(far); if (!trips.length && places.length > 2) trips = planTrips(ends(far));
+    if (trips.length) note = t('planFar', {from, to: to0});
+  }
+  // 5. still nothing: the buses at the stops closest to where you start, to get you going
+  if (!trips.length) {
+    const c0 = places[0], near = [];
+    routes.forEach(r => { r.stops.forEach((_, i) => { const p = stopPos(r, i); if (!p || !c0.pos) return; const d = geoKm(p, c0.pos); if (d <= 8) near.push({r, i, d}); }); });
+    near.sort((a, b) => a.d - b.d); const seen = new Set(), now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+    near.forEach(x => { if (seen.has(x.r.id) || trips.length >= 6) return; seen.add(x.r.id);
+      const d = x.r.circle || x.i < x.r.stops.length - 1 ? 'out' : 'in', nx = timesOnDir(x.r, x.i, today(), d).filter(v => v >= mins);
+      trips.push({r: x.r, dir: d, board: x.i, alight: -1, next: nx, ride: 0, walkOn: x.d, walkOff: 0}); });
+    note = trips.length ? t('planClosest', {from, to: to0}) : t('planNone', {route});
+  }
   planShown = trips.slice(0, 8);
-  const route = places.map(c => c.label).join(' → ');
-  if (!trips.length) { out.innerHTML = `<p class="pmsg">${esc(t('planNone', {route}))}</p>`; return; }
-  out.innerHTML = `<p class="pmsg">${esc(partial ? t('planPartial', {from: places[0].label, to: places[places.length - 1].label}) : t('planFound', {n: trips.length, route}))}</p>` + planShown.map((m, k) => {
+  if (!trips.length) { out.innerHTML = `<p class="pmsg">${esc(note)}</p>`; return; }
+  const walk = km => km < 0.05 ? '' : t('planWalk', {dist: km < 1 ? Math.max(10, Math.round(km * 100) * 10) + ' m' : km.toFixed(1) + ' km', min: Math.max(1, Math.round(km * 1000 / 80))});
+  out.innerHTML = `<p class="pmsg">${esc(note)}</p>` + planShown.map((m, k) => {
     const r = m.r, to = shortName(m.dir === 'out' ? r.stops[r.stops.length - 1] : r.stops[0]), nm = x => x.replace(/ · .*$/, '');
     const nx = m.next.length ? m.next.slice(0, 3).map(fmt).join(', ') : t('planNoMore');
     return `<div class="ptrip"><div><b class="code">${esc(r.code)}</b><b>${esc(t('busTowards', {to}))}</b></div>`
-      + `<div>${esc(t('planOn', {stop: nm(r.stops[m.board])}))} · <span class="nx">${esc(m.next.length ? t('planNext', {times: nx}) : nx)}</span></div>`
-      + `<div>${esc(t('planOff', {stop: nm(r.stops[m.alight]), min: m.ride}))}${m.next.length ? ' · ' + esc(t('planArrive', {t: fmt(m.next[0] + m.ride)})) : ''}</div>`
+      + `<div>${esc(t('planOn', {stop: nm(r.stops[m.board])}))}${m.walkOn ? ' ' + esc(walk(m.walkOn)) : ''} · <span class="nx">${esc(m.next.length ? t('planNext', {times: nx}) : nx)}</span></div>`
+      + (m.alight >= 0 ? `<div>${esc(t('planOff', {stop: nm(r.stops[m.alight]), min: m.ride}))}${m.walkOff ? ' ' + esc(walk(m.walkOff)) : ''}${m.next.length ? ' · ' + esc(t('planArrive', {t: fmt(m.next[0] + m.ride)})) : ''}</div>` : '')
       + `<button type="button" class="use" data-k="${k}">${esc(t('useThisBus'))}</button></div>`;
   }).join('');
 });
 $('planOut').addEventListener('click', e => { const b = e.target.closest('.use'); if (!b) return; const m = planShown[Number(b.dataset.k)]; if (!m) return;
-  sel.area = m.r.area; sel.sec = null; sel.route = m.r.id; sel.stop = m.board; sel.dest = m.alight; sel.dir = m.dir; sel.useMe = false; saveSel(); renderRoutes(); startSearch();
+  sel.area = m.r.area; sel.sec = null; sel.route = m.r.id; sel.stop = m.board; sel.dest = m.alight >= 0 ? m.alight : -1; sel.dir = m.dir; sel.useMe = false; saveSel(); renderRoutes(); startSearch();
   window.scrollTo({top: 0, behavior: 'smooth'}); toast(t('planUsing', {code: m.r.code})); });
 Object.assign(I18N.en, {altSameWay: 'Same way as your bus', altOtherWay: 'Same place, different way'});
 Object.assign(I18N.zu, {altSameWay: 'Indlela efanayo nebhasi lakho', altOtherWay: 'Indawo efanayo, enye indlela'});
-Object.assign(I18N.en, {planOpen: 'Plan a trip through several places', planHelp: 'Add the places in the order you want to pass them, e.g. Inanda → KwaMashu K → Town.', planAdd: '+ Add a place', planGo: 'Find buses', planFrom: 'From (e.g. Inanda)', planVia: 'Through (e.g. KwaMashu K)', planTo: 'To (e.g. Town)', planPlaceN: 'Place {n}', planRemove: 'Remove this place', planNeed2: 'Add at least two places.', planUnknown: 'Couldn’t find “{q}”. Pick a place from the list as you type.', planNone: 'No bus goes {route} in that order. Try fewer places, or check the order.', planPartial: 'No single bus passes all of those places, but these go from {from} to {to}:', planFound: '{n} bus routes go {route}:', busTowards: 'towards {to}', planOn: 'Get on at {stop}', planNext: 'next: {times}', planNoMore: 'no more today', planOff: 'Get off at {stop}, about {min} min later', planArrive: 'arrive about {t}', planUsing: 'Showing bus {code} for your trip'});
-Object.assign(I18N.zu, {planOpen: 'Hlela uhambo ludlule ezindaweni eziningi', planHelp: 'Faka izindawo ngokulandelana ofuna ukudlula ngakho, isb. Inanda → KwaMashu K → Edolobheni.', planAdd: '+ Engeza indawo', planGo: 'Thola amabhasi', planFrom: 'Usuka (isb. Inanda)', planVia: 'Udlula (isb. KwaMashu K)', planTo: 'Uya (isb. Edolobheni)', planPlaceN: 'Indawo {n}', planRemove: 'Susa le ndawo', planNeed2: 'Faka okungenani izindawo ezimbili.', planUnknown: 'Asiyitholanga i-“{q}”. Khetha indawo ohlwini njengoba ubhala.', planNone: 'Alikho ibhasi elihamba {route} ngalokho kulandelana.', planPartial: 'Alikho ibhasi elilodwa eledlula kuzo zonke, kodwa la ahamba esuka e-{from} aye e-{to}:', planFound: 'Imizila engu-{n} ihamba {route}:', busTowards: 'eya e-{to}', planOn: 'Gibela e-{stop}', planNext: 'elilandelayo: {times}', planNoMore: 'akusekho namuhla', planOff: 'Yehla e-{stop}, cishe imizuzu engu-{min} kamuva', planArrive: 'ufike cishe ngo-{t}', planUsing: 'Sikhombisa ibhasi {code} lohambo lwakho'});
+Object.assign(I18N.en, {planOpen: 'Plan a trip through several places', planHelp: 'Add the places in the order you want to pass them, e.g. Inanda → KwaMashu K → Town.', planAdd: '+ Add a place', planGo: 'Find buses', planFrom: 'From (e.g. Inanda)', planVia: 'Through (e.g. KwaMashu K)', planTo: 'To (e.g. Town)', planPlaceN: 'Place {n}', planRemove: 'Remove this place', planNeed2: 'Add at least two places.', planUnknown: 'Couldn’t find “{q}”. Pick a place from the list as you type.', planNone: 'No bus goes {route} in that order. Try fewer places, or check the order.', planPartial: 'No single bus passes all of those places, but these go from {from} to {to}:', planFound: '{n} bus routes go {route}:', busTowards: 'towards {to}', planOn: 'Get on at {stop}', planNext: 'next: {times}', planNoMore: 'no more today', planOff: 'Get off at {stop}, about {min} min later', planArrive: 'arrive about {t}', planUsing: 'Showing bus {code} for your trip', planWider: '{n} bus routes go {route}, using bus stops up to {km} km away:', planNearby: 'These use bus stops within 2 km of each place ({route}):', planNearbyEnds: 'These use bus stops within 2 km of {from} and {to}:', planClosest: 'No bus goes from near {from} to near {to}. These buses stop closest to {from}, to get you started:', planWalk: '({dist}, about {min} min walk)', planFar: 'The bus stops near {from} or {to} are a bit far, so you’ll need to walk further. These buses get you there:'});
+Object.assign(I18N.zu, {planOpen: 'Hlela uhambo ludlule ezindaweni eziningi', planHelp: 'Faka izindawo ngokulandelana ofuna ukudlula ngakho, isb. Inanda → KwaMashu K → Edolobheni.', planAdd: '+ Engeza indawo', planGo: 'Thola amabhasi', planFrom: 'Usuka (isb. Inanda)', planVia: 'Udlula (isb. KwaMashu K)', planTo: 'Uya (isb. Edolobheni)', planPlaceN: 'Indawo {n}', planRemove: 'Susa le ndawo', planNeed2: 'Faka okungenani izindawo ezimbili.', planUnknown: 'Asiyitholanga i-“{q}”. Khetha indawo ohlwini njengoba ubhala.', planNone: 'Alikho ibhasi elihamba {route} ngalokho kulandelana.', planPartial: 'Alikho ibhasi elilodwa eledlula kuzo zonke, kodwa la ahamba esuka e-{from} aye e-{to}:', planFound: 'Imizila engu-{n} ihamba {route}:', busTowards: 'eya e-{to}', planOn: 'Gibela e-{stop}', planNext: 'elilandelayo: {times}', planNoMore: 'akusekho namuhla', planOff: 'Yehla e-{stop}, cishe imizuzu engu-{min} kamuva', planArrive: 'ufike cishe ngo-{t}', planUsing: 'Sikhombisa ibhasi {code} lohambo lwakho', planWider: 'Imizila engu-{n} ihamba {route}, kusetshenziswa izitobhi ezifinyelela ku-{km} km:', planNearby: 'Lawa asebenzisa izitobhi ezingaphakathi kwama-2 km endaweni ngayinye ({route}):', planNearbyEnds: 'Lawa asebenzisa izitobhi ezingaphakathi kwama-2 km e-{from} nase-{to}:', planClosest: 'Alikho ibhasi elisuka eduze ne-{from} liye eduze ne-{to}. La mabhasi ama eduze ne-{from}:', planWalk: '({dist}, cishe imizuzu engu-{min} uhamba)', planFar: 'Izitobhi eziseduze ne-{from} noma ne-{to} zikude kancane, uzohamba kakhulu. La mabhasi ayakufikisa:'});
 $('mq').addEventListener('input', () => { $('mfound').hidden = true; showPlaces(localPlaces($('mq').value)); });
 $('mq').addEventListener('focus', () => { if ($('mq').value.trim()) showPlaces(localPlaces($('mq').value)); });
 $('msearch').addEventListener('submit', e => { e.preventDefault(); const loc = localPlaces($('mq').value); if (loc.length && normQ(loc[0].label) === normQ($('mq').value)) goPlace(loc[0]); else searchAddr(); });
