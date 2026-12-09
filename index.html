@@ -635,7 +635,56 @@ const ROADS = [
   {n:'',   w:3, p:[[-29.822,31.020],[-29.795,31.021],[-29.770,31.012],[-29.748,30.995]]},
   {n:'',   w:3, p:[[-29.850,31.020],[-29.858,31.026],[-29.866,31.038]]}];
 const PLACES = [['Umlazi',-29.972,30.872],['KwaMashu',-29.738,30.958],['Newlands',-29.778,30.952],['Durban North',-29.785,31.038],['Morningside',-29.828,31.008],['Berea',-29.848,30.992],['City Centre',-29.860,31.012],['Point',-29.872,31.040],['Bluff',-29.918,31.030],['Merebank',-29.950,30.962],['Isipingo',-29.995,30.930],['Umgeni River',-29.811,30.985],['Pinetown',-29.808,30.862],['Westville',-29.838,30.925],['Mayville',-29.852,30.978]];
-function shapeOf(r){ return Array.isArray(r.shape) && r.shape.length > 1 ? r.shape.filter(p => Array.isArray(p) && p.length >= 3).map(p => p.map(Number)) : null; }
+// Route lines that follow the real roads: the route's own points (its stops) are sent to OpenStreetMap's routing service once,
+// and the road line that comes back is saved on the phone. Each point keeps its minutes along the route, so stops,
+// buses and times all sit on the road. With no internet, or if the answer looks wrong, the straight line is kept.
+const ROAD = {}, ROAD_V = 'r1';
+const shapeSig = sh => { let h = 0; const x = JSON.stringify(sh); for (let i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) | 0; return ROAD_V + h; };
+function roadOf(r){
+  if (ROAD[r.id] !== undefined) return ROAD[r.id];
+  let v = null; try { const j = JSON.parse(localStorage.getItem('bz-road:' + r.id) || 'null'); if (j && j.sig === shapeSig(r.shape)) v = j.pts; } catch (e) {}
+  return (ROAD[r.id] = v);
+}
+const roadBusy = {};
+async function fetchRoad(r){
+  const raw = rawShape(r); if (!raw || raw.length < 2 || raw.length > 90 || roadBusy[r.id] || roadOf(r)) return;
+  try { if (localStorage.getItem('bz-roadno:' + r.id) === shapeSig(r.shape)) return; } catch (e) {}
+  roadBusy[r.id] = true;
+  try {
+    const pts = raw.filter((p, i) => i === 0 || p[0] !== raw[i - 1][0] || p[1] !== raw[i - 1][1]);
+    const url = 'https://router.project-osrm.org/route/v1/driving/' + pts.map(p => p[1].toFixed(5) + ',' + p[0].toFixed(5)).join(';') + '?overview=full&geometries=geojson&continue_straight=true';
+    const res = await fetch(url); if (!res.ok) throw new Error('road ' + res.status);
+    const j = await res.json(), rt = j.routes && j.routes[0]; if (!rt || !j.waypoints) throw new Error('no road');
+    const G = rt.geometry.coordinates.map(c => [c[1], c[0]]), W = j.waypoints.map(w => [w.location[1], w.location[0]]);
+    // straight-line length vs road length: a road line much longer than the stops suggest means a stop snapped to the wrong road
+    let straight = 0; for (let i = 1; i < pts.length; i++) straight += geoKm(pts[i - 1], pts[i]);
+    if (rt.distance / 1000 > straight * 2.2 + 3) throw new Error('road too long');
+    const cum = [0]; for (let i = 1; i < G.length; i++) cum.push(cum[i - 1] + geoKm(G[i - 1], G[i]));
+    // where each of the route's own points sits on the road line, in order
+    const at = [0]; let from = 0;
+    for (let k = 1; k < W.length; k++) {
+      const lim = cum[from] + geoKm(W[k - 1], W[k]) * 4 + 1.5; let best = from, bd = 1e9;
+      for (let i = from; i < G.length && cum[i] <= lim; i++) { const d = geoKm(G[i], W[k]); if (d < bd) { bd = d; best = i; } }
+      at.push(best); from = best;
+    }
+    at[at.length - 1] = G.length - 1;
+    const out = [];
+    for (let k = 0; k < W.length - 1; k++) {
+      const a = at[k], b = at[k + 1], oa = pts[k][2], ob = pts[k + 1][2], span = cum[b] - cum[a];
+      for (let i = a; i <= b; i++) { if (out.length && i === a) continue; out.push([G[i][0], G[i][1], span > 0 ? oa + (ob - oa) * (cum[i] - cum[a]) / span : oa]); }
+    }
+    if (out.length < 2) throw new Error('road empty');
+    out[0][2] = pts[0][2];
+    ROAD[r.id] = out;
+    try { localStorage.setItem('bz-road:' + r.id, JSON.stringify({sig: shapeSig(r.shape), pts: out})); } catch (e) {}
+    zoneFor = null; secFor = null; placeIndex.f = null; areaList.f = null;
+    if (route() && route().id === r.id) { if (LM) LM._bzKey = null; renderMap(); }
+  } catch (e) {
+    if (navigator.onLine !== false && /too long|no road|road empty/.test(String(e && e.message))) { try { localStorage.setItem('bz-roadno:' + r.id, shapeSig(r.shape)); } catch (x) {} }
+  } finally { roadBusy[r.id] = false; }
+}
+function shapeOf(r){ return roadOf(r) || rawShape(r); }
+function rawShape(r){ return Array.isArray(r.shape) && r.shape.length > 1 ? r.shape.filter(p => Array.isArray(p) && p.length >= 3).map(p => p.map(Number)) : null; }
 function posAt(shape, o){
   if (o <= shape[0][2]) return shape[0];
   for (let k = 1; k < shape.length; k++) { const a = shape[k-1], b = shape[k];
@@ -1166,6 +1215,7 @@ function renderLeaflet(r, sh){
   setTimeout(() => LM.invalidateSize(), 60);
 }
 function renderMap(){
+  { const rr = route(); if (rr) fetchRoad(rr); }
   if (window.L && L.map && !noTiles) { const r0 = route(), sh0 = r0 && shapeOf(r0); $('mapBox').hidden = !sh0; if (!sh0) return; try { renderLeaflet(r0, sh0); return; } catch (e) { const el = $('lmap'); if (el) el.remove(); LM = null; $('map').style.display = ''; } }
   const r = route(), sh = r && shapeOf(r), svg = $('map');
   $('mapBox').hidden = !sh; if (!sh) return;
