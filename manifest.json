@@ -1,7 +1,7 @@
 {
-  "name": "Durban Bus Schedules",
-  "short_name": "Durban Buses",
-  "description": "Durban bus times, stops and live map.",
+  "name": "Gibela",
+  "short_name": "Gibela",
+  "description": "Durban bus and taxi times, stops and map.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
